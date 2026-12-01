@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { VIDEOS, SHORTS, CATEGORIES, CHANNELS, INITIAL_COMMENTS, slugify } from '../data/videoData';
 import { fetchLiveYouTubeVideos } from '../services/youtubeApi';
@@ -48,14 +48,48 @@ export function AppProvider({ children }) {
     }
   });
 
-  const toggleAutoplay = () => {
+  const toggleAutoplay = useCallback(() => {
     setIsAutoplayEnabled((prev) => {
       const next = !prev;
       localStorage.setItem('phew_autoplay', JSON.stringify(next));
       toast.info(`Autoplay ${next ? 'Enabled' : 'Disabled'}`, { toastId: 'ap_toast' });
       return next;
     });
-  };
+  }, []);
+
+  // Persistent Video Playback Resume Progress ({ [videoId]: { currentTime, duration, percent } })
+  const [videoProgress, setVideoProgress] = useState(() => {
+    try {
+      const saved = localStorage.getItem('phew_video_progress');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const saveVideoProgress = useCallback((videoId, currentTime, duration) => {
+    if (!videoId || !duration || duration <= 0) return;
+    const percent = Math.min(100, Math.round((currentTime / duration) * 100));
+    setVideoProgress((prev) => {
+      // Prevent infinite re-renders if progress has barely changed
+      if (prev[videoId] && prev[videoId].percent === percent && Math.abs((prev[videoId].currentTime || 0) - currentTime) < 4) {
+        return prev;
+      }
+      const updated = {
+        ...prev,
+        [videoId]: {
+          currentTime: Math.round(currentTime),
+          duration: Math.round(duration),
+          percent,
+          updatedAt: Date.now()
+        }
+      };
+      try {
+        localStorage.setItem('phew_video_progress', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
+  }, []);
 
   // Interactive Modals State
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -63,13 +97,19 @@ export function AppProvider({ children }) {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
-  // Notifications State
-  const [notifications, setNotifications] = useState([
-    { id: 'n1', title: 'Chai aur Code uploaded: Complete React 19 Full Course', time: '2 hours ago', unread: true, videoId: 'complete-react-course-with-projects-part-1' },
-    { id: 'n2', title: 'Samay Raina: Latent Season 2 Episode 6 ft. Rakhi Sawant', time: 'Yesterday', unread: true, videoId: 'indias-got-latent-s2-ep6-rakhi-sawant-ashneer-grover' },
-    { id: 'n3', title: 'MrBeast: $1 vs $250,000,000 Private Island Challenge', time: '2 days ago', unread: true, videoId: '1-vs-250000000-private-island' },
-    { id: 'n4', title: 'Techno Gamerz: GTA 5 Episode 147 Police Chase', time: '3 days ago', unread: false, videoId: 'biggest-bank-robbery-in-gta-5-techno-gamerz' }
-  ]);
+  // Notifications State (Persistent - only generated when new content is added)
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const saved = localStorage.getItem('phew_notifications_v3');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('phew_notifications_v3', JSON.stringify(notifications));
+  }, [notifications]);
 
   // 4. User Authentication State (Persistent)
   const [currentUser, setCurrentUser] = useState(() => {
@@ -126,15 +166,61 @@ export function AppProvider({ children }) {
     }
   });
 
-  // 7. Subscribed Channels State (Persistent)
+  // 7. Subscribed Channels State (Persistent - strictly platform channels)
+  const DEFAULT_SUBSCRIBED_CHANNELS = [
+    'Goldmines',
+    'Chai aur Code',
+    'Samay Raina',
+    'freeCodeCamp.org',
+    'MrBeast',
+    'Techno Gamerz',
+    'Tips Punjabi',
+    'Bd Turjoul'
+  ];
+
   const [subscribedChannels, setSubscribedChannels] = useState(() => {
     try {
-      const saved = localStorage.getItem('phew_subscribed_channels');
-      return saved ? JSON.parse(saved) : ['Chai aur Code', 'Samay Raina', 'freeCodeCamp.org', 'MrBeast'];
+      const saved = localStorage.getItem('phew_platform_subscribed_channels_v2');
+      if (saved) return JSON.parse(saved);
+      return DEFAULT_SUBSCRIBED_CHANNELS;
     } catch {
-      return ['Chai aur Code', 'Samay Raina', 'freeCodeCamp.org', 'MrBeast'];
+      return DEFAULT_SUBSCRIBED_CHANNELS;
     }
   });
+
+  useEffect(() => {
+    localStorage.setItem('phew_platform_subscribed_channels_v2', JSON.stringify(subscribedChannels));
+  }, [subscribedChannels]);
+
+  // Blue dot mechanism: Tracks platform channels with newly added videos
+  const DEFAULT_CHANNELS_WITH_NEW_CONTENT = [
+    'Goldmines',
+    'Tips Punjabi',
+    'Bd Turjoul',
+    'Shemaroo Filmi Gaane',
+    'Gulzaar Songs'
+  ];
+
+  const [channelsWithNewContent, setChannelsWithNewContent] = useState(() => {
+    try {
+      const saved = localStorage.getItem('phew_platform_channels_with_new_content_v2');
+      return saved ? JSON.parse(saved) : DEFAULT_CHANNELS_WITH_NEW_CONTENT;
+    } catch {
+      return DEFAULT_CHANNELS_WITH_NEW_CONTENT;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('phew_platform_channels_with_new_content_v2', JSON.stringify(channelsWithNewContent));
+  }, [channelsWithNewContent]);
+
+  const hasChannelNewContent = (channelName) => {
+    return channelsWithNewContent.includes(channelName);
+  };
+
+  const markChannelAsRead = (channelName) => {
+    setChannelsWithNewContent((prev) => prev.filter((name) => name !== channelName));
+  };
 
   // 8. Watch History State (Persistent)
   const [watchHistory, setWatchHistory] = useState(() => {
@@ -164,6 +250,11 @@ export function AppProvider({ children }) {
   });
 
   // Theme State (Dark / Light)
+  // Floating Miniplayer State (YouTube-style picture-in-picture)
+  const [miniPlayerVideo, setMiniPlayerVideo] = useState(null);
+  const [isMiniPlayerActive, setIsMiniPlayerActive] = useState(false);
+  const [miniPlayerTime, setMiniPlayerTime] = useState(0);
+
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('phew_theme') || 'dark';
@@ -315,6 +406,19 @@ export function AppProvider({ children }) {
 
     setUploadedVideos((prev) => [videoObj, ...prev]);
     setVideos((prev) => [videoObj, ...prev]);
+    // Indicate newly added content with blue dot
+    const targetChannel = videoObj.channelName || (currentUser.isLoggedIn ? currentUser.name : 'Group G15 (You)');
+    setChannelsWithNewContent((prev) => Array.from(new Set([targetChannel, ...prev])));
+
+    // Create notification when new content is added
+    const newNotif = {
+      id: 'notif_' + Date.now(),
+      title: `${targetChannel} uploaded: ${cleanTitle}`,
+      time: 'Just now',
+      unread: true,
+      videoId: videoObj.slug || videoObj.id
+    };
+    setNotifications((prev) => [newNotif, ...prev]);
     toast.success('Video uploaded successfully to PheW TuBe! 🎬', { toastId: 'video_uploaded' });
     setIsUploadOpen(false);
     return videoObj;
@@ -334,12 +438,14 @@ export function AppProvider({ children }) {
   };
 
   // Handler: Add to History when video opened
-  const addToHistory = (videoId) => {
+  const addToHistory = useCallback((videoId) => {
+    if (!videoId) return;
     setWatchHistory((prev) => {
+      if (prev.length > 0 && prev[0].id === videoId) return prev;
       const filtered = prev.filter((item) => item.id !== videoId);
       return [{ id: videoId, watchedAt: 'Just now' }, ...filtered];
     });
-  };
+  }, []);
 
   // Handler: Clear History
   const clearHistory = () => {
@@ -472,10 +578,21 @@ export function AppProvider({ children }) {
     unreadCount,
     markAllNotificationsRead,
     currentUser,
+    miniPlayerVideo,
+    setMiniPlayerVideo,
+    isMiniPlayerActive,
+    setIsMiniPlayerActive,
+    miniPlayerTime,
+    setMiniPlayerTime,
     likedVideoIds,
     watchLaterIds,
     subscribedChannels,
+    channelsWithNewContent,
+    hasChannelNewContent,
+    markChannelAsRead,
     watchHistory,
+    videoProgress,
+    saveVideoProgress,
     comments,
     toggleLike,
     toggleWatchLater,

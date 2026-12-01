@@ -6,6 +6,7 @@ import CategoryChips from '../components/CategoryChips';
 import VideoCard from '../components/VideoCard';
 import ShortsCard from '../components/ShortsCard';
 import { useApp } from '../context/AppContext';
+import { getDidYouMean } from '../utils/searchSpellChecker';
 
 const INITIAL_BATCH_SIZE = 8;
 const BATCH_INCREMENT = 6;
@@ -26,6 +27,11 @@ function Home() {
   // Optimized Search & Category Filtering with useMemo
   const filteredVideos = useMemo(() => {
     return allVideos.filter((video) => {
+      // Keep Home feed clean: don't flood feed with 100+ playlist-only videos when browsing 'All'
+      if (video.isPlaylistOnly && selectedCategory === 'All' && !searchQuery.trim()) {
+        return false;
+      }
+
       const matchesCategory = selectedCategory === 'All' || 
         video.category.toLowerCase() === selectedCategory.toLowerCase();
 
@@ -52,6 +58,11 @@ function Home() {
   const displayedVideos = useMemo(() => {
     return filteredVideos.slice(0, visibleCount);
   }, [filteredVideos, visibleCount]);
+
+  // Did You Mean Spell Suggestion
+  const spellSuggestion = useMemo(() => {
+    return getDidYouMean(searchQuery);
+  }, [searchQuery]);
 
   const hasMore = displayedVideos.length < filteredVideos.length;
 
@@ -83,6 +94,21 @@ function Home() {
           <button className="clear-filter-btn" onClick={() => setSearchQuery('')}>
             Clear Search
           </button>
+        </div>
+      )}
+
+      {/* Did You Mean Spell Correction Banner */}
+      {searchQuery && spellSuggestion && (
+        <div className="did-you-mean-banner">
+          <span>💡 Did you mean:</span>
+          <button 
+            type="button"
+            className="did-you-mean-link"
+            onClick={() => setSearchQuery(spellSuggestion.suggested)}
+          >
+            "{spellSuggestion.suggested}"
+          </button>
+          <span>? Showing results for "{searchQuery}".</span>
         </div>
       )}
 

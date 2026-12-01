@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   FaHeart, 
@@ -8,10 +8,35 @@ import {
   FaCheckCircle, 
   FaThumbsUp, 
   FaSortAmountDown,
-  FaPlay
+  FaPlay,
+  FaLock,
+  FaUnlock,
+  FaMoon,
+  FaStickyNote,
+  FaFilePdf,
+  FaTrash,
+  FaStepForward
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
+import { exportNotesToPdf } from '../utils/exportNotesPdf';
+import { MdPictureInPictureAlt } from 'react-icons/md';
+
+function timeStringToSeconds(str) {
+  if (!str) return 0;
+  const parts = str.trim().split(':').map(Number);
+  if (parts.some(isNaN)) return 0;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] || 0;
+}
+
+function formatRemainingSeconds(sec) {
+  if (sec === null || sec === undefined) return '';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
 
 function WatchPage() {
   const { id } = useParams();
@@ -29,11 +54,22 @@ function WatchPage() {
     addComment,
     isAutoplayEnabled,
     toggleAutoplay,
-    currentUser 
+    videoProgress,
+    saveVideoProgress,
+    currentUser,
+    setMiniPlayerVideo,
+    setIsMiniPlayerActive,
+    setMiniPlayerTime 
   } = useApp();
 
   // Find active video by slug or id from route params
   const currentVideo = videos.find((v) => v.slug === id || v.id === id) || videos[0];
+
+  // Saved resume playback time
+  const savedProgress = videoProgress?.[currentVideo.id];
+  const resumeTime = (savedProgress && savedProgress.currentTime > 4 && savedProgress.currentTime < savedProgress.duration - 6)
+    ? savedProgress.currentTime
+    : null;
 
   // Comment input state & ref
   const [commentText, setCommentText] = useState('');
@@ -41,13 +77,150 @@ function WatchPage() {
   const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'top'
   const commentInputRef = useRef(null);
 
+  // 1. YouTube-style Screen Lock State (Fullscreen + Corner Unlock Transition)
+  const [isScreenLocked, setIsScreenLocked] = useState(false);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [showUnlockPulse, setShowUnlockPulse] = useState(false);
+  const playerWrapperRef = useRef(null);
+  const playerContainerRef = useRef(null);
+  const playerRef = useRef(null);
+  const isPlayerReadyRef = useRef(false);
+  const [seekToast, setSeekToast] = useState(null);
+  const seekToastTimeoutRef = useRef(null);
+
+  // 1.05 2x Playback Speed on Spacebar Hold
+  const [is2xActive, setIs2xActive] = useState(false);
+  const spaceHoldTimerRef = useRef(null);
+  const isSpaceHeldRef = useRef(false);
+
+  // 1.06 Corner Mouse Movement Immediate Disappear (Fullscreen)
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isCornerParked, setIsCornerParked] = useState(false);
+  const currentLoadedIdRef = useRef(null);
+
+  // 1.1 Autoplay Countdown State
+  const [autoplayCountdown, setAutoplayCountdown] = useState(null);
+
+  // 2. Sleep / Shutdown Timer State
+  const [sleepRemaining, setSleepRemaining] = useState(null); // seconds
+  const [sleepMode, setSleepMode] = useState(null); // null | 'timed' | 'end_of_video'
+  const sleepModeRef = useRef(null);
+  sleepModeRef.current = sleepMode;
+  const [showSleepMenu, setShowSleepMenu] = useState(false);
+  const [showCustomSleepInput, setShowCustomSleepInput] = useState(false);
+  const [customSleepMinutes, setCustomSleepMinutes] = useState('');
+  const [isAsleep, setIsAsleep] = useState(false);
+  const sleepMenuRef = useRef(null);
+
+  // 3. Tab State ('comments' | 'notes')
+  const [activeTab, setActiveTab] = useState('comments');
+
+  // 4. Study Notes State (Persistent in LocalStorage per video)
+  const [notes, setNotes] = useState(() => {
+    try {
+      const saved = localStorage.getItem(`phew_notes_${currentVideo.id}`);
+      return saved ? JSON.parse(saved) : [
+        { id: 'n1', time: '01:15', text: 'Key concept introduction and core fundamentals.', createdAt: new Date().toISOString() }
+      ];
+    } catch {
+      return [];
+    }
+  });
+  const [noteTimeInput, setNoteTimeInput] = useState('01:00');
+  const [noteTextInput, setNoteTextInput] = useState('');
+  const [seekTime, setSeekTime] = useState(null);
+
+  // Miniplayer auto-minimize when navigating to other sections
+  const currentVideoRef = useRef(currentVideo);
+  currentVideoRef.current = currentVideo;
+
+  useEffect(() => {
+    // When on WatchPage, hide miniplayer
+    setIsMiniPlayerActive(false);
+
+    return () => {
+      // When leaving WatchPage, automatically activate floating Miniplayer
+      if (currentVideoRef.current) {
+        let cur = 0;
+        if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
+          try {
+            cur = Math.round(playerRef.current.getCurrentTime() || 0);
+          } catch {}
+        }
+        setMiniPlayerVideo(currentVideoRef.current);
+        setMiniPlayerTime(cur);
+        setIsMiniPlayerActive(true);
+      }
+    };
+  }, []);
+
+  const handleActivateMiniplayer = () => {
+    let curTime = 0;
+    if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
+      try {
+        curTime = Math.round(playerRef.current.getCurrentTime() || 0);
+      } catch {}
+    }
+    setMiniPlayerVideo(currentVideo);
+    setMiniPlayerTime(curTime);
+    setIsMiniPlayerActive(true);
+    navigate('/');
+    toast.info('Minimizing to Miniplayer 📺', { toastId: 'miniplayer_toast' });
+  };
+
   // Automatically log video to Watch History upon mounting/switching
   useEffect(() => {
-    if (currentVideo) {
+    if (currentVideo?.id) {
       addToHistory(currentVideo.id);
       window.scrollTo(0, 0);
+      setSeekTime(null);
     }
-  }, [id, currentVideo]);
+  }, [currentVideo?.id, addToHistory]);
+
+  // Load notes when current video changes
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`phew_notes_${currentVideo.id}`);
+      if (saved) {
+        setNotes(JSON.parse(saved));
+      } else {
+        setNotes([
+          { id: 'n1', time: '01:15', text: 'Key concept introduction and core fundamentals.', createdAt: new Date().toISOString() }
+        ]);
+      }
+    } catch {
+      setNotes([]);
+    }
+  }, [currentVideo.id]);
+
+  // Sleep Timer interval countdown
+  useEffect(() => {
+    if (sleepRemaining === null || sleepRemaining <= 0) return;
+    const interval = setInterval(() => {
+      setSleepRemaining((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setSleepMode(null);
+          setIsAsleep(true);
+          toast.info('🌙 Sleep Timer reached! Playback paused.');
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [sleepRemaining]);
+
+  // Close sleep dropdown on outside click
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (sleepMenuRef.current && !sleepMenuRef.current.contains(e.target)) {
+        setShowSleepMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   const isLiked = likedVideoIds.includes(currentVideo.id);
   const isSaved = watchLaterIds.includes(currentVideo.id);
@@ -81,30 +254,739 @@ function WatchPage() {
     }
   };
 
-  // Filter recommendations: same category first, excluding active video
-  const recommendations = videos
-    .filter((v) => v.id !== currentVideo.id)
-    .sort((a, b) => {
-      if (a.category === currentVideo.category && b.category !== currentVideo.category) return -1;
-      if (b.category === currentVideo.category && a.category !== currentVideo.category) return 1;
-      return 0;
-    })
-    .slice(0, 8);
+  // Screen Lock Handlers: Fullscreen + transparent shield + corner lock pill
+  const handleLockScreen = () => {
+    setIsScreenLocked(true);
+    setIsUnlocking(false);
+
+    if (playerWrapperRef.current) {
+      if (playerWrapperRef.current.requestFullscreen) {
+        playerWrapperRef.current.requestFullscreen().catch(() => {});
+      } else if (playerWrapperRef.current.webkitRequestFullscreen) {
+        playerWrapperRef.current.webkitRequestFullscreen();
+      }
+    }
+    toast.info('Screen locked in Fullscreen mode 🔒 (Tap corner lock to unlock)');
+  };
+
+  const handleUnlockScreen = () => {
+    // Smooth transition from lock to open-lock
+    setIsUnlocking(true);
+    setTimeout(() => {
+      setIsScreenLocked(false);
+      setIsUnlocking(false);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      toast.success('Screen unlocked! 🔓');
+    }, 450);
+  };
+
+  // Gracefully handle user pressing Esc to exit fullscreen
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement && isScreenLocked) {
+        setIsScreenLocked(false);
+        setIsUnlocking(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, [isScreenLocked]);
+
+  // Sleep Timer Handlers
+  const handleSetSleepTimer = (val) => {
+    if (val === 0) {
+      setSleepMode(null);
+      setSleepRemaining(null);
+      setShowSleepMenu(false);
+      setShowCustomSleepInput(false);
+      toast.info('Sleep timer cancelled');
+      return;
+    }
+    if (val === 'end_of_video') {
+      setSleepMode('end_of_video');
+      setSleepRemaining(null);
+      setShowSleepMenu(false);
+      setShowCustomSleepInput(false);
+      toast.success('Sleep timer set: Playback will stop at the end of this video 🌙');
+      return;
+    }
+    const mins = Number(val);
+    if (!mins || mins <= 0) return;
+    setSleepMode('timed');
+    setSleepRemaining(mins * 60);
+    setShowSleepMenu(false);
+    setShowCustomSleepInput(false);
+    toast.success(`Sleep timer set for ${mins} minutes 🌙`);
+  };
+
+  const handleSetCustomSleepTimer = () => {
+    const mins = parseInt(customSleepMinutes, 10);
+    if (isNaN(mins) || mins <= 0) {
+      toast.error('Please enter a valid number of minutes');
+      return;
+    }
+    if (mins > 720) {
+      toast.error('Maximum sleep timer duration is 720 minutes (12 hours)');
+      return;
+    }
+    handleSetSleepTimer(mins);
+  };
+
+  // Notes Handlers
+  const handleAddNote = (e) => {
+    e.preventDefault();
+    if (!noteTextInput.trim()) return;
+    const newNote = {
+      id: `note_${Date.now()}`,
+      time: noteTimeInput.trim() || '01:00',
+      text: noteTextInput.trim(),
+      createdAt: new Date().toISOString()
+    };
+    const updated = [newNote, ...notes];
+    setNotes(updated);
+    localStorage.setItem(`phew_notes_${currentVideo.id}`, JSON.stringify(updated));
+    setNoteTextInput('');
+    toast.success('Study note saved! 📝');
+  };
+
+  const handleDeleteNote = (noteId) => {
+    const updated = notes.filter((n) => n.id !== noteId);
+    setNotes(updated);
+    localStorage.setItem(`phew_notes_${currentVideo.id}`, JSON.stringify(updated));
+    toast.info('Note removed');
+  };
+
+  const handleSeekToNote = (timeStr) => {
+    const seconds = timeStringToSeconds(timeStr);
+    setSeekTime(seconds);
+    if (playerRef.current && typeof playerRef.current.seekTo === 'function') {
+      try {
+        playerRef.current.seekTo(seconds, true);
+      } catch {}
+    }
+    toast.info(`⏩ Jumped video to ${timeStr}`);
+  };
+
+  const handleExportPdf = () => {
+    try {
+      exportNotesToPdf({
+        videoTitle: currentVideo.title,
+        channelName: currentVideo.channelName,
+        notes
+      });
+      toast.success('Study Notes PDF generated & downloaded! 📄');
+    } catch (err) {
+      toast.error(err.message || 'Failed to export PDF');
+    }
+  };
+
+  // Continuous circular queue: Advances progressively through the entire catalog without 2-video loops
+  const currentIndex = videos.findIndex((v) => v.id === currentVideo.id || v.slug === id);
+  const recommendations = useMemo(() => {
+    return currentIndex !== -1
+      ? [...videos.slice(currentIndex + 1), ...videos.slice(0, currentIndex)]
+      : videos.filter((v) => v.id !== currentVideo.id);
+  }, [videos, currentIndex, currentVideo.id]);
+
+  // Performance optimization: display top 24 recommendations in DOM instead of 130+ cards
+  const displayedRecommendations = useMemo(() => {
+    return recommendations.slice(0, 24);
+  }, [recommendations]);
+
+  const recommendationsRef = useRef(recommendations);
+  recommendationsRef.current = recommendations;
+
+  const isAutoplayEnabledRef = useRef(isAutoplayEnabled);
+  isAutoplayEnabledRef.current = isAutoplayEnabled;
+
+  // Track the exact video ID for which autoplay was already triggered
+  // This guarantees the timer window appears strictly ONCE per video and NEVER loops!
+  const autoplayTriggeredForVideoRef = useRef(null);
+
+  // Reset countdown when video changes
+  useEffect(() => {
+    setAutoplayCountdown(null);
+  }, [currentVideo.id]);
+
+  // Trigger autoplay next video: strictly ONCE per video
+  const triggerAutoplayNext = () => {
+    if (!isAutoplayEnabledRef.current || recommendationsRef.current.length === 0) return;
+    if (autoplayTriggeredForVideoRef.current === currentVideo.id) return;
+    autoplayTriggeredForVideoRef.current = currentVideo.id;
+    setAutoplayCountdown(3);
+  };
+
+  // Navigate to and play next video smoothly (no notifications, instant playback)
+  const playNextVideo = () => {
+    setAutoplayCountdown(null);
+    const next = recommendationsRef.current[0];
+    if (next) {
+      // Clear triggered ref so next video can eventually trigger its own autoplay when it ends
+      autoplayTriggeredForVideoRef.current = null;
+      navigate(`/watch/${next.slug || next.id}`);
+    }
+  };
+
+  // Autoplay Countdown Tick: 3 -> 2 -> 1 -> playNextVideo
+  useEffect(() => {
+    if (autoplayCountdown === null) return;
+    if (autoplayCountdown <= 0) {
+      playNextVideo();
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setAutoplayCountdown((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [autoplayCountdown]);
+
+  // Initialize or update YouTube Player via YouTube IFrame API
+  useEffect(() => {
+    let isMounted = true;
+    let pollInterval = null;
+    let fallbackTimer = null;
+
+    const setupPlayer = () => {
+      if (!isMounted || !playerContainerRef.current) return;
+
+      // 1. FAST PATH: If player already exists and is ready, seamlessly switch video via loadVideoById!
+      // This avoids destroying/re-creating the iframe, prevents browser autoplay blocking, and eliminates lag.
+      if (playerRef.current && isPlayerReadyRef.current && typeof playerRef.current.loadVideoById === 'function') {
+        if (currentLoadedIdRef.current === currentVideo.youtubeId) {
+          return;
+        }
+        currentLoadedIdRef.current = currentVideo.youtubeId;
+        try {
+          playerRef.current.loadVideoById({
+            videoId: currentVideo.youtubeId,
+            startSeconds: seekTime !== null ? seekTime : (resumeTime || 0)
+          });
+          return;
+        } catch (err) {
+          console.warn('loadVideoById failed, falling back to full mount:', err);
+        }
+      }
+
+      // Avoid redundant mounting if already loading this exact video
+      if (playerRef.current && currentLoadedIdRef.current === currentVideo.youtubeId) {
+        return;
+      }
+
+      // 2. Clean up previous instance cleanly
+      if (playerRef.current && typeof playerRef.current.destroy === 'function') {
+        try {
+          playerRef.current.destroy();
+        } catch {}
+      }
+      playerRef.current = null;
+      isPlayerReadyRef.current = false;
+
+      // 3. Create fresh mount node
+      playerContainerRef.current.innerHTML = '';
+      const mountNode = document.createElement('div');
+      mountNode.id = `yt-embed-${Date.now()}`;
+      mountNode.style.width = '100%';
+      mountNode.style.height = '100%';
+      playerContainerRef.current.appendChild(mountNode);
+
+      if (window.YT && window.YT.Player) {
+        try {
+          currentLoadedIdRef.current = currentVideo.youtubeId;
+          playerRef.current = new window.YT.Player(mountNode, {
+            width: '100%',
+            height: '100%',
+            videoId: currentVideo.youtubeId,
+            playerVars: {
+              autoplay: 1, // Autoplay video immediately
+              enablejsapi: 1,
+              controls: 1, // Native YouTube controls bar
+              fs: 1, // Allow fullscreen
+              rel: 0,
+              modestbranding: 1,
+              origin: window.location.origin,
+              start: seekTime !== null ? seekTime : (resumeTime || 0)
+              // NOTE: Strictly do NOT pass listType or list here so YouTube native playlist doesn't auto-advance desynced from React!
+            },
+            events: {
+              onReady: (event) => {
+                if (!isMounted) return;
+                isPlayerReadyRef.current = true;
+                if (resumeTime && seekTime === null) {
+                  try {
+                    event.target.seekTo(resumeTime, true);
+                  } catch {}
+                }
+                try {
+                  event.target.playVideo();
+                } catch {}
+              },
+              onStateChange: (event) => {
+                if (!isMounted) return;
+                // 0 = YT.PlayerState.ENDED
+                if (event.data === 0) {
+                  // Check Loop state
+                  if (isLoopingRef.current && playerRef.current && typeof playerRef.current.seekTo === 'function') {
+                    try {
+                      playerRef.current.seekTo(0, true);
+                      playerRef.current.playVideo();
+                      toast.info('Looping video 🔂', { toastId: 'loop_toast' });
+                      return;
+                    } catch {}
+                  }
+                  if (playerRef.current && typeof playerRef.current.getDuration === 'function') {
+                    const dur = playerRef.current.getDuration();
+                    saveVideoProgress(currentVideo.id, dur, dur);
+                  }
+                  // Check Sleep Timer (Till next video / End of video)
+                  if (sleepModeRef.current === 'end_of_video') {
+                    setSleepMode(null);
+                    setSleepRemaining(null);
+                    setIsAsleep(true);
+                    toast.info('🌙 Sleep Timer reached: End of video! Playback paused.');
+                    return;
+                  }
+                  // Only autoplay next if autoplay is enabled!
+                  if (isAutoplayEnabledRef.current) {
+                    triggerAutoplayNext();
+                  }
+                }
+              }
+            }
+          });
+        } catch (err) {
+          console.warn('Player init error, using iframe fallback:', err);
+          mountDirectIframe();
+        }
+      } else {
+        mountDirectIframe();
+      }
+    };
+
+    const mountDirectIframe = () => {
+      if (!isMounted || !playerContainerRef.current) return;
+      currentLoadedIdRef.current = currentVideo.youtubeId;
+      playerContainerRef.current.innerHTML = `
+        <iframe
+          id="direct-yt-iframe"
+          width="100%"
+          height="100%"
+          src="https://www.youtube.com/embed/${currentVideo.youtubeId}?autoplay=1&enablejsapi=1&rel=0&modestbranding=1&origin=${encodeURIComponent(window.location.origin)}"
+          title="${(currentVideo.title || '').replace(/"/g, '&quot;')}"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+          style="width: 100%; height: 100%; border: none;"
+        ></iframe>
+      `;
+    };
+
+    if (window.YT && window.YT.Player) {
+      setupPlayer();
+    } else {
+      const checkTimer = setInterval(() => {
+        if (window.YT && window.YT.Player) {
+          clearInterval(checkTimer);
+          setupPlayer();
+        }
+      }, 100);
+      // Fast fallback after 600ms if YouTube API script takes too long
+      fallbackTimer = setTimeout(() => {
+        clearInterval(checkTimer);
+        if (!playerContainerRef.current?.querySelector('iframe')) {
+          mountDirectIframe();
+        }
+      }, 600);
+    }
+
+    // Safety poll check: detects video end even if onStateChange event is missed
+    pollInterval = setInterval(() => {
+      if (!isMounted || !playerRef.current || !isPlayerReadyRef.current) return;
+      try {
+        if (typeof playerRef.current.getPlayerState === 'function') {
+          if (playerRef.current.getPlayerState() === 0) {
+            if (sleepModeRef.current === 'end_of_video') {
+              setSleepMode(null);
+              setSleepRemaining(null);
+              setIsAsleep(true);
+              toast.info('🌙 Sleep Timer reached: End of video! Playback paused.');
+              return;
+            }
+            if (isAutoplayEnabledRef.current) {
+              triggerAutoplayNext();
+            }
+          }
+        }
+      } catch {}
+    }, 1500);
+
+    return () => {
+      isMounted = false;
+      if (pollInterval) clearInterval(pollInterval);
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
+  }, [currentVideo.youtubeId]);
+
+  // Clean up player when WatchPage unmounts completely
+  useEffect(() => {
+    return () => {
+      if (playerRef.current && typeof playerRef.current.destroy === 'function') {
+        try {
+          playerRef.current.destroy();
+        } catch {}
+        playerRef.current = null;
+        isPlayerReadyRef.current = false;
+      }
+    };
+  }, []);
+
+  // Real-time video progress tracking (throttled to 3.5s with delta check to avoid re-renders)
+  useEffect(() => {
+    let lastSavedSec = -1;
+    const progressTimer = setInterval(() => {
+      if (!playerRef.current || !isPlayerReadyRef.current) return;
+      try {
+        if (typeof playerRef.current.getCurrentTime === 'function') {
+          const cur = Math.round(playerRef.current.getCurrentTime() || 0);
+          const dur = Math.round(playerRef.current.getDuration() || 0);
+          if (dur > 0 && cur > 0 && Math.abs(cur - lastSavedSec) >= 5) {
+            lastSavedSec = cur;
+            saveVideoProgress(currentVideo.id, cur, dur);
+          }
+        }
+      } catch {}
+    }, 3500);
+
+    const handleBeforeUnload = () => {
+      if (playerRef.current && isPlayerReadyRef.current) {
+        try {
+          const cur = Math.round(playerRef.current.getCurrentTime() || 0);
+          const dur = Math.round(playerRef.current.getDuration() || 0);
+          if (dur > 0 && cur > 0) {
+            saveVideoProgress(currentVideo.id, cur, dur);
+          }
+        } catch {}
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      clearInterval(progressTimer);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [currentVideo.id]);
+
+  // PostMessage backup listener for iframe
+  useEffect(() => {
+    const handleYouTubeMessage = (e) => {
+      try {
+        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (data && (data.event === 'onStateChange' || data.info !== undefined)) {
+          const state = data.info !== undefined ? data.info : data.eventData;
+          if (state === 0) {
+            triggerAutoplayNext();
+          }
+        }
+      } catch {}
+    };
+
+    window.addEventListener('message', handleYouTubeMessage);
+    return () => window.removeEventListener('message', handleYouTubeMessage);
+  }, []);
+
+  // Keyboard Seeking: Left/Right Arrow = 5s, J/L = 10s
+  const handleSeekDelta = (delta) => {
+    let handled = false;
+    if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
+      try {
+        const currentTime = playerRef.current.getCurrentTime() || 0;
+        const duration = playerRef.current.getDuration() || 0;
+        const target = Math.max(0, duration > 0 ? Math.min(duration, currentTime + delta) : currentTime + delta);
+        playerRef.current.seekTo(target, true);
+        handled = true;
+      } catch {}
+    }
+
+    if (!handled && playerContainerRef.current) {
+      const iframe = playerContainerRef.current.querySelector('iframe');
+      if (iframe && iframe.contentWindow) {
+        try {
+          iframe.contentWindow.postMessage(
+            JSON.stringify({
+              event: 'command',
+              func: 'seekTo',
+              args: [delta, true]
+            }),
+            '*'
+          );
+        } catch {}
+      }
+    }
+
+    const label = delta > 0 ? `+${delta}s ⏩` : `${delta}s ⏪`;
+    setSeekToast(label);
+    if (seekToastTimeoutRef.current) clearTimeout(seekToastTimeoutRef.current);
+    seekToastTimeoutRef.current = setTimeout(() => {
+      setSeekToast(null);
+    }, 850);
+  };
+
+  // Fullscreen Controls & Cursor Visibility:
+  // Controls appear on mouse move; when cursor goes to edges/bottom/top or stops moving, controls go down and cursor hides
+  const controlsTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const inFs = !!document.fullscreenElement;
+      setIsFullscreen(inFs);
+      if (!inFs) {
+        setIsCornerParked(false);
+        if (isScreenLocked) {
+          setIsScreenLocked(false);
+          setIsUnlocking(false);
+        }
+      }
+    };
+
+    const handleMouseMove = (e) => {
+      const inFs = !!document.fullscreenElement;
+      if (!inFs) {
+        if (isCornerParked) setIsCornerParked(false);
+        return;
+      }
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const EDGE_THRESHOLD = 45; // px zone at bottom, top, and side edges
+
+      // Detect if cursor is near bottom, up sides, or corners
+      const atEdgeOrCorner =
+        e.clientY >= h - EDGE_THRESHOLD || // bottom edge
+        e.clientY <= EDGE_THRESHOLD ||     // top edge
+        e.clientX <= EDGE_THRESHOLD ||     // left edge
+        e.clientX >= w - EDGE_THRESHOLD;    // right edge
+
+      if (atEdgeOrCorner) {
+        // Moved to bottom/top/edges -> controls immediately go down and cursor hides!
+        setIsCornerParked(true);
+        if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+      } else {
+        // Active in screen -> controls immediately appear!
+        setIsCornerParked(false);
+        // Auto-hide after 2.8s of cursor inactivity
+        if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+        controlsTimeoutRef.current = setTimeout(() => {
+          setIsCornerParked(true);
+        }, 2800);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+    };
+  }, [isScreenLocked, isCornerParked]);
+
+  // Keyboard navigation: Left/Right Arrow = 5s, J/L = 10s, Spacebar Hold = 2x Speed
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const activeEl = document.activeElement;
+      const tagName = activeEl ? activeEl.tagName.toUpperCase() : '';
+      if (tagName === 'INPUT' || tagName === 'TEXTAREA' || activeEl?.isContentEditable) {
+        return;
+      }
+
+      // Spacebar continuous hold -> switches to 2x speed with HUD
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (!isSpaceHeldRef.current && !spaceHoldTimerRef.current) {
+          spaceHoldTimerRef.current = setTimeout(() => {
+            isSpaceHeldRef.current = true;
+            setIs2xActive(true);
+            if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
+              try {
+                playerRef.current.setPlaybackRate(2);
+              } catch {}
+            }
+          }, 180);
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleSeekDelta(-5);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleSeekDelta(5);
+      } else if (e.key === 'j' || e.key === 'J') {
+        e.preventDefault();
+        handleSeekDelta(-10);
+      } else if (e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        handleSeekDelta(10);
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      const activeEl = document.activeElement;
+      const tagName = activeEl ? activeEl.tagName.toUpperCase() : '';
+      if (tagName === 'INPUT' || tagName === 'TEXTAREA' || activeEl?.isContentEditable) {
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (spaceHoldTimerRef.current) {
+          clearTimeout(spaceHoldTimerRef.current);
+          spaceHoldTimerRef.current = null;
+        }
+
+        if (isSpaceHeldRef.current) {
+          // Revert 2x back to 1x
+          isSpaceHeldRef.current = false;
+          setIs2xActive(false);
+          if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
+            try {
+              playerRef.current.setPlaybackRate(1);
+            } catch {}
+          }
+        } else {
+          // Short tap -> toggle play/pause
+          if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
+            try {
+              const st = playerRef.current.getPlayerState();
+              if (st === 1) {
+                playerRef.current.pauseVideo();
+              } else {
+                playerRef.current.playVideo();
+              }
+            } catch {}
+          }
+        }
+      }
+    };
+
+    const handleWindowBlur = () => {
+      if (isSpaceHeldRef.current) {
+        isSpaceHeldRef.current = false;
+        setIs2xActive(false);
+        if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
+          try {
+            playerRef.current.setPlaybackRate(1);
+          } catch {}
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleWindowBlur);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
+    };
+  }, []);
 
   return (
     <div className="watch-page-container">
-      {/* LEFT COLUMN: Video Player, Meta, Details, & Comments */}
+      {/* SLEEP SHUTDOWN OVERLAY */}
+      {isAsleep && (
+        <div className="sleep-overlay-modal">
+          <div className="sleep-modal-card">
+            <FaMoon size={48} className="sleep-moon-icon" />
+            <h2>Time for Sleep! 🌙</h2>
+            <p>
+              PheW TuBe has paused playback to protect your rest and save device battery.
+            </p>
+            <button 
+              className="unlock-action-btn" 
+              style={{ background: '#0284c7' }}
+              onClick={() => {
+                setIsAsleep(false);
+                setSleepMode(null);
+                setSleepRemaining(null);
+                toast.success('Welcome back! Resuming video 🎬');
+              }}
+            >
+              <FaPlay size={14} /> Resume Watching
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* LEFT COLUMN: Video Player, Meta, Details, & Comments/Notes */}
       <div className="watch-main-column">
         
-        {/* 1. Embedded YouTube Player */}
-        <div className="player-aspect-wrapper">
-          <iframe
-            className="embedded-video-frame"
-            src={`https://www.youtube-nocookie.com/embed/${currentVideo.youtubeId}?autoplay=${isAutoplayEnabled ? 1 : 0}&rel=0&modestbranding=1`}
-            title={currentVideo.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
+        {/* 1. Embedded YouTube Player with Dynamic Seeking & Mix Playlist Support */}
+        <div className={`player-aspect-wrapper ${isCornerParked ? 'corner-parked controls-hidden' : ''}`} ref={playerWrapperRef}>
+          {!isAsleep && (
+            <div
+              ref={playerContainerRef}
+              className="embedded-video-frame"
+              id="yt-player-container"
+            />
+          )}
+
+          {/* Spacebar Continuous Press 2x Speed HUD Pill */}
+          {is2xActive && (
+            <div className="speed-2x-badge" aria-label="2x playback speed">
+              <span className="speed-2x-text">2x</span>
+              <span className="speed-2x-arrows">▶▶</span>
+            </div>
+          )}
+
+          {/* Keyboard Seeking HUD Visual Indicator */}
+          {seekToast && (
+            <div className="seek-hud-badge">
+              <span>{seekToast}</span>
+            </div>
+          )}
+
+          {/* YouTube Screen Lock: Non-obstructing Transparent Shield + Corner Unlock Pill */}
+          {isScreenLocked && (
+            <>
+              {/* Transparent shield blocks all accidental clicks across the video */}
+              <div 
+                className="lock-transparent-shield"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowUnlockPulse(true);
+                  setTimeout(() => setShowUnlockPulse(false), 1200);
+                }}
+              />
+              {/* Corner Lock button with open lock transition */}
+              <button 
+                type="button"
+                className={`corner-lock-btn ${isUnlocking ? 'unlocking-transition' : ''} ${showUnlockPulse ? 'pulse-attention' : ''}`}
+                onClick={handleUnlockScreen}
+                title="Tap to unlock screen"
+              >
+                {isUnlocking ? (
+                  <>
+                    <FaUnlock className="unlock-anim-icon" size={15} />
+                    <span>Unlocked</span>
+                  </>
+                ) : (
+                  <>
+                    <FaLock className="lock-idle-icon" size={14} />
+                    <span>Screen Locked • Tap to unlock</span>
+                  </>
+                )}
+              </button>
+            </>
+          )}
         </div>
 
         {/* 2. Video Title */}
@@ -164,6 +1046,123 @@ function WatchPage() {
               <span>{isSaved ? 'Saved' : 'Watch Later'}</span>
             </button>
 
+            {/* SCREEN LOCK ACTION */}
+            <button 
+              className="watch-action-pill"
+              onClick={handleLockScreen}
+              title="Lock screen touches"
+            >
+              <FaLock />
+              <span>Lock</span>
+            </button>
+
+            {/* MINIPLAYER ACTION */}
+            <button 
+              type="button"
+              className="watch-action-pill"
+              onClick={handleActivateMiniplayer}
+              title="Minimize to floating Miniplayer"
+            >
+              <MdPictureInPictureAlt size={16} />
+              <span>Miniplayer</span>
+            </button>
+
+            {/* SLEEP TIMER ACTION */}
+            <div style={{ position: 'relative' }} ref={sleepMenuRef}>
+              <button 
+                className={`watch-action-pill ${sleepMode !== null ? 'active' : ''}`}
+                onClick={() => {
+                  setShowSleepMenu(!showSleepMenu);
+                  if (showSleepMenu) setShowCustomSleepInput(false);
+                }}
+                title="Set sleep / shutdown timer"
+                style={sleepMode !== null ? { borderColor: '#38bdf8', color: '#38bdf8' } : {}}
+              >
+                <FaMoon />
+                <span>
+                  {sleepMode === 'end_of_video'
+                    ? 'Sleep (End of video)'
+                    : (sleepRemaining !== null ? `Sleep ${formatRemainingSeconds(sleepRemaining)}` : 'Sleep')}
+                </span>
+              </button>
+
+              {showSleepMenu && (
+                <div className="sleep-options-dialog" style={{ minWidth: '220px' }}>
+                  <span style={{ fontSize: '11px', color: '#71717a', padding: '4px 8px', fontWeight: 700, letterSpacing: '0.5px' }}>
+                    SLEEP TIMER
+                  </span>
+
+                  {/* Option: Till next video / End of video */}
+                  <button 
+                    className={`sleep-option-btn ${sleepMode === 'end_of_video' ? 'active' : ''}`} 
+                    onClick={() => handleSetSleepTimer('end_of_video')}
+                  >
+                    <span>Till next video (End of video)</span>
+                    {sleepMode === 'end_of_video' && <span style={{ fontSize: '12px', color: '#38bdf8' }}>✓</span>}
+                  </button>
+
+                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
+
+                  {/* Standard Timers */}
+                  {[15, 30, 45, 60].map((mins) => (
+                    <button 
+                      key={mins}
+                      className={`sleep-option-btn ${sleepMode === 'timed' && sleepRemaining === mins * 60 ? 'active' : ''}`} 
+                      onClick={() => handleSetSleepTimer(mins)}
+                    >
+                      <span>{mins} minutes</span>
+                    </button>
+                  ))}
+
+                  <div style={{ height: '1px', background: 'rgba(255, 255, 255, 0.08)', margin: '4px 0' }} />
+
+                  {/* Custom Option */}
+                  {!showCustomSleepInput ? (
+                    <button 
+                      className="sleep-option-btn" 
+                      onClick={() => setShowCustomSleepInput(true)}
+                    >
+                      <span>Custom timer...</span>
+                    </button>
+                  ) : (
+                    <div className="sleep-custom-box">
+                      <input 
+                        type="number"
+                        min="1"
+                        max="720"
+                        placeholder="Minutes"
+                        value={customSleepMinutes}
+                        onChange={(e) => setCustomSleepMinutes(e.target.value)}
+                        className="sleep-custom-input"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSetCustomSleepTimer();
+                        }}
+                      />
+                      <button 
+                        type="button" 
+                        className="sleep-custom-btn"
+                        onClick={handleSetCustomSleepTimer}
+                      >
+                        Set
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Turn off option */}
+                  {(sleepMode !== null || sleepRemaining !== null) && (
+                    <button 
+                      className="sleep-option-btn" 
+                      style={{ color: '#ef4444', marginTop: '4px', borderTop: '1px solid rgba(239, 68, 68, 0.2)' }} 
+                      onClick={() => handleSetSleepTimer(0)}
+                    >
+                      <span>Turn Off Timer</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
             <button 
               className="watch-action-pill"
               onClick={handleShare}
@@ -194,97 +1193,186 @@ function WatchPage() {
           </span>
         </div>
 
-        {/* 5. Interactive Comments Section */}
-        <div className="watch-comments-section">
-          <div className="comments-header">
-            <h3>{videoComments.length} Comments</h3>
-            <button 
-              className="comments-sort-btn"
-              onClick={() => setSortBy(sortBy === 'top' ? 'newest' : 'top')}
-              title="Change sort order"
-            >
-              <FaSortAmountDown />
-              <span>Sort by ({sortBy === 'top' ? 'Top comments' : 'Newest'})</span>
-            </button>
-          </div>
+        {/* 5. TABS: Comments vs Study Notes */}
+        <div className="watch-tabs-nav">
+          <button 
+            className={`watch-tab-btn ${activeTab === 'comments' ? 'active' : ''}`}
+            onClick={() => setActiveTab('comments')}
+          >
+            💬 Comments ({videoComments.length})
+          </button>
+          <button 
+            className={`watch-tab-btn ${activeTab === 'notes' ? 'active' : ''}`}
+            onClick={() => setActiveTab('notes')}
+          >
+            <FaStickyNote color="#ef4444" /> Study Notes & PDF ({notes.length})
+          </button>
+        </div>
 
-          {/* Comment Form (Controlled with useRef auto-focus) */}
-          <form onSubmit={handleCommentSubmit} className="comment-input-form">
-            <img 
-              src={currentUser.avatar || "/images/user_avatar.svg"} 
-              alt={currentUser.name} 
-              className="comment-author-avatar"
-              onError={(e) => {
-                e.currentTarget.src = "/images/user_avatar.svg";
-              }}
-            />
-            <div className="comment-field-wrapper">
-              <input
-                ref={commentInputRef}
-                type="text"
-                className="comment-input"
-                placeholder="Add a comment..."
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-              />
-              {commentText && (
-                <div className="comment-form-actions">
-                  <button 
-                    type="button" 
-                    className="comment-cancel-btn"
-                    onClick={() => setCommentText('')}
-                  >
-                    Cancel
-                  </button>
-                  <button 
-                    type="submit" 
-                    className="comment-submit-btn"
-                    disabled={!commentText.trim()}
-                  >
-                    Comment
-                  </button>
-                </div>
+        {/* 6. TAB CONTENT: STUDY NOTES & 1-CLICK PDF EXPORTER */}
+        {activeTab === 'notes' && (
+          <div className="study-notes-container">
+            <div className="study-notes-topbar">
+              <div className="study-notes-title-col">
+                <h3>
+                  <FaStickyNote color="#ef4444" /> Interactive Revision Notes
+                </h3>
+                <p>Add timestamped notes while studying. Export directly as a formatted PDF for exams!</p>
+              </div>
+
+              {notes.length > 0 && (
+                <button className="export-pdf-action-btn" onClick={handleExportPdf}>
+                  <FaFilePdf size={14} /> Download Notes as PDF
+                </button>
               )}
             </div>
-          </form>
 
-          {/* Comment List */}
-          <div className="comments-list">
-            {sortedComments.length === 0 ? (
-              <p className="no-comments-msg">No comments yet. Be the first to start the discussion!</p>
-            ) : (
-              sortedComments.map((comment) => (
-                <div key={comment.id} className="comment-item">
-                  <img src={comment.avatar} alt={comment.author} className="comment-item-avatar" />
-                  <div className="comment-item-content">
-                    <div className="comment-meta">
-                      <span className="comment-author">{comment.author}</span>
-                      <span className="comment-timestamp">{comment.timestamp}</span>
-                    </div>
-                    <p className="comment-text">{comment.text}</p>
-                    <div className="comment-item-actions">
-                      <button className="comment-like-btn">
-                        <FaThumbsUp size={12} />
-                        <span>{comment.likes || 0}</span>
-                      </button>
+            {/* Note Creation Form */}
+            <form onSubmit={handleAddNote} className="add-note-box">
+              <input 
+                type="text" 
+                className="note-time-input" 
+                placeholder="mm:ss"
+                value={noteTimeInput}
+                onChange={(e) => setNoteTimeInput(e.target.value)}
+                title="Timestamp (e.g. 02:15)"
+              />
+              <input 
+                type="text" 
+                className="note-text-input" 
+                placeholder="Write a key concept, formula, or code takeaway..."
+                value={noteTextInput}
+                onChange={(e) => setNoteTextInput(e.target.value)}
+              />
+              <button type="submit" className="save-note-btn" disabled={!noteTextInput.trim()}>
+                Save Note
+              </button>
+            </form>
+
+            {/* Notes List with Clickable Timestamps */}
+            <div className="notes-list">
+              {notes.length === 0 ? (
+                <p className="no-comments-msg">No study notes yet. Add your first revision note above!</p>
+              ) : (
+                notes.map((note) => (
+                  <div key={note.id} className="note-item-card">
+                    <div className="note-content-left">
                       <button 
-                        className="comment-reply-btn"
-                        onClick={() => {
-                          if (commentInputRef.current) {
-                            commentInputRef.current.focus();
-                            setCommentText(`@${comment.author} `);
-                          }
-                        }}
+                        className="jump-timestamp-pill"
+                        onClick={() => handleSeekToNote(note.time)}
+                        title="Click to seek video to this timestamp"
                       >
-                        Reply
+                        ⏱️ {note.time}
                       </button>
+                      <p className="note-text-body">{note.text}</p>
+                    </div>
+                    <button 
+                      className="delete-note-btn" 
+                      onClick={() => handleDeleteNote(note.id)}
+                      title="Delete note"
+                    >
+                      <FaTrash size={13} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 7. TAB CONTENT: COMMENTS SECTION */}
+        {activeTab === 'comments' && (
+          <div className="watch-comments-section">
+            <div className="comments-header">
+              <h3>{videoComments.length} Comments</h3>
+              <button 
+                className="comments-sort-btn"
+                onClick={() => setSortBy(sortBy === 'top' ? 'newest' : 'top')}
+                title="Change sort order"
+              >
+                <FaSortAmountDown />
+                <span>Sort by ({sortBy === 'top' ? 'Top comments' : 'Newest'})</span>
+              </button>
+            </div>
+
+            {/* Comment Form */}
+            <form onSubmit={handleCommentSubmit} className="comment-input-form">
+              <img 
+                src={currentUser.avatar || "/images/user_avatar.svg"} 
+                alt={currentUser.name} 
+                className="comment-author-avatar"
+                onError={(e) => {
+                  e.currentTarget.src = "/images/user_avatar.svg";
+                }}
+              />
+              <div className="comment-field-wrapper">
+                <input
+                  ref={commentInputRef}
+                  type="text"
+                  className="comment-input"
+                  placeholder="Add a comment..."
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                />
+                {commentText && (
+                  <div className="comment-form-actions">
+                    <button 
+                      type="button" 
+                      className="comment-cancel-btn"
+                      onClick={() => setCommentText('')}
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      type="submit" 
+                      className="comment-submit-btn"
+                      disabled={!commentText.trim()}
+                    >
+                      Comment
+                    </button>
+                  </div>
+                )}
+              </div>
+            </form>
+
+            {/* Comment List */}
+            <div className="comments-list">
+              {sortedComments.length === 0 ? (
+                <p className="no-comments-msg">No comments yet. Be the first to start the discussion!</p>
+              ) : (
+                sortedComments.map((comment) => (
+                  <div key={comment.id} className="comment-item">
+                    <img src={comment.avatar} alt={comment.author} className="comment-item-avatar" />
+                    <div className="comment-item-content">
+                      <div className="comment-meta">
+                        <span className="comment-author">{comment.author}</span>
+                        <span className="comment-timestamp">{comment.timestamp}</span>
+                      </div>
+                      <p className="comment-text">{comment.text}</p>
+                      <div className="comment-item-actions">
+                        <button className="comment-like-btn">
+                          <FaThumbsUp size={12} />
+                          <span>{comment.likes || 0}</span>
+                        </button>
+                        <button 
+                          className="comment-reply-btn"
+                          onClick={() => {
+                            if (commentInputRef.current) {
+                              commentInputRef.current.focus();
+                              setCommentText(`@${comment.author} `);
+                            }
+                          }}
+                        >
+                          Reply
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
       </div>
 
@@ -293,6 +1381,14 @@ function WatchPage() {
         <div className="recommendations-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
           <h3 className="recommendations-header" style={{ margin: 0 }}>Up Next</h3>
           <div className="autoplay-control-pill" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button 
+              type="button" 
+              className="play-next-skip-btn" 
+              onClick={playNextVideo}
+              title="Play next video in queue"
+            >
+              <FaStepForward size={10} />
+            </button>
             <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500 }}>Autoplay</span>
             <button 
               className={`autoplay-toggle-switch ${isAutoplayEnabled ? 'on' : 'off'}`}
@@ -326,8 +1422,41 @@ function WatchPage() {
           </div>
         </div>
 
+        {/* Dynamic Autoplay Countdown Card (Triggers when video ends) */}
+        {autoplayCountdown !== null && recommendations.length > 0 && (
+          <div className="autoplay-countdown-card">
+            <div className="autoplay-countdown-left">
+              <span className="autoplay-spinner-ring">{autoplayCountdown}</span>
+              <div>
+                <p className="autoplay-next-label">Up next in {autoplayCountdown}s</p>
+                <p className="autoplay-next-title">{recommendations[0]?.title}</p>
+              </div>
+            </div>
+            <div className="autoplay-countdown-actions">
+              <button 
+                type="button" 
+                className="autoplay-cancel-btn"
+                onClick={() => {
+                  setAutoplayCountdown(null);
+                  // Mark current video as cancelled so it doesn't repeatedly pop up
+                  autoplayTriggeredForVideoRef.current = currentVideo.id;
+                }}
+              >
+                Cancel
+              </button>
+              <button 
+                type="button" 
+                className="autoplay-playnow-btn"
+                onClick={playNextVideo}
+              >
+                Play Now
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="recommendations-list">
-          {recommendations.map((item) => (
+          {displayedRecommendations.map((item) => (
             <div 
               key={item.id} 
               className="recommendation-card"
@@ -339,6 +1468,15 @@ function WatchPage() {
                 <div className="recommendation-play-hover">
                   <FaPlay size={10} color="#fff" />
                 </div>
+                {/* YouTube Red Progress Bar on Recommendation Thumbnail */}
+                {videoProgress?.[item.id]?.percent > 0 && (
+                  <div className="recommendation-progress-track">
+                    <div 
+                      className="recommendation-progress-fill" 
+                      style={{ width: `${Math.min(100, Math.max(3, videoProgress[item.id].percent))}%` }} 
+                    />
+                  </div>
+                )}
               </div>
               <div className="recommendation-details">
                 <h4 className="recommendation-title">{item.title}</h4>

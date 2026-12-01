@@ -8,10 +8,10 @@
 ---
 
 ## 👥 Team Members
-* **Kanav Chadha** (`2510990649`) — *Team Leader*
-* **Kishan** (`2510991457`)
-* **Arsh Behl** (`2510991354`)
-* **Soumajit Majee** (`2510990383`)
+1. **Kishan** (`2510991457`)
+2. **Kanav Chadha** (`2510990649`)
+3. **Arsh Behl** (`2510991354`)
+4. **Soumajit Majee** (`2510990383`)
 
 ---
 

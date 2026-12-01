@@ -1,26 +1,46 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import VideoCard from '../components/VideoCard';
 import { useApp } from '../context/AppContext';
-import { MdCheck } from 'react-icons/md';
+import { MdCheck, MdExplore } from 'react-icons/md';
 
 function Subscriptions() {
   const navigate = useNavigate();
-  const { channels, videos, subscribedChannels, toggleSubscribe } = useApp();
-  const subbedVideos = videos.filter((v) => subscribedChannels.includes(v.channelName));
+  const { channels, subscribedChannels, toggleSubscribe } = useApp();
   const subbedChannelsList = channels.filter((ch) => subscribedChannels.includes(ch.name));
 
   return (
     <div className="page-container subscriptions-page-container">
-      <div className="page-header-box">
-        <h2>Subscribed Channels Feed</h2>
-        <p>Latest updates and videos from the creators you follow ({subbedChannelsList.length} active subscriptions)</p>
+      <div className="page-header-box" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h2>Subscribed Channels</h2>
+          <p>Creators and channels you are actively subscribed to on PheW TuBe ({subbedChannelsList.length} subscriptions)</p>
+        </div>
+        <button
+          className="explore-more-btn"
+          onClick={() => navigate('/channels')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'var(--bg-secondary, #27272a)',
+            color: '#f4f4f5',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            padding: '8px 16px',
+            borderRadius: '20px',
+            fontSize: '13px',
+            fontWeight: 600,
+            cursor: 'pointer'
+          }}
+        >
+          <MdExplore size={16} color="#38bdf8" />
+          <span>Browse All Channels ({channels.length})</span>
+        </button>
       </div>
 
       {subbedChannelsList.length > 0 ? (
-        <section className="subscribed-channels-section">
+        <section className="subscribed-channels-section" style={{ marginTop: '20px' }}>
           <div className="section-header-row">
-            <h3 className="section-title">Subscribed Channels ({subbedChannelsList.length})</h3>
+            <h3 className="section-title">Your Subscriptions ({subbedChannelsList.length})</h3>
             <span className="channels-count-tag">Active Creators</span>
           </div>
 
@@ -42,6 +62,9 @@ function Subscriptions() {
                     {ch.name}
                   </h4>
                   <span className="sub-tile-subs">{ch.subscribers}</span>
+                  {ch.videosCount && (
+                    <span style={{ fontSize: '11px', color: '#71717a' }}>{ch.videosCount}</span>
+                  )}
                 </div>
 
                 <div className="sub-tile-actions">
@@ -62,26 +85,32 @@ function Subscriptions() {
           </div>
         </section>
       ) : (
-        <div className="empty-subbed-channels-notice">
-          <span>You haven't subscribed to any channels yet. Click "Subscribe" on any creator or channel page to follow them!</span>
+        <div className="empty-subbed-channels-notice" style={{ padding: '60px 20px', textAlign: 'center' }}>
+          <p style={{ fontSize: '16px', color: '#a1a1aa', marginBottom: '16px' }}>
+            You haven't subscribed to any channels yet.
+          </p>
+          <button
+            className="explore-more-btn"
+            onClick={() => navigate('/channels')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              background: '#ef4444',
+              color: '#ffffff',
+              border: 'none',
+              padding: '10px 22px',
+              borderRadius: '24px',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            <MdExplore size={18} />
+            <span>Discover Channels</span>
+          </button>
         </div>
       )}
-
-      <section className="video-grid-section" style={{ marginTop: '28px' }}>
-        <h3 className="section-title">Latest Subscribed Videos ({subbedVideos.length})</h3>
-        {subbedVideos.length === 0 ? (
-          <div className="empty-sub-card">
-            <h3>No subscribed channels active</h3>
-            <p>Click "Subscribe" on any creator to see their videos here.</p>
-          </div>
-        ) : (
-          <div className="video-grid">
-            {subbedVideos.map((video) => (
-              <VideoCard key={video.id} video={video} />
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

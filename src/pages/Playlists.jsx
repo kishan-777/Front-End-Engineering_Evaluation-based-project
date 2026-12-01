@@ -1,27 +1,68 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { MdOutlineWatchLater } from 'react-icons/md';
+import { Link, useNavigate } from 'react-router-dom';
+import { MdOutlineWatchLater, MdPlaylistPlay } from 'react-icons/md';
 import { AiOutlineLike } from 'react-icons/ai';
-import { FaLock } from 'react-icons/fa';
+import { FaLock, FaGraduationCap, FaPlay } from 'react-icons/fa';
 import VideoCard from '../components/VideoCard';
 import { useApp } from '../context/AppContext';
 
 function Playlists() {
+  const navigate = useNavigate();
   const { videos, likedVideoIds, watchLaterIds } = useApp();
-  const [activeTab, setActiveTab] = useState('all');
+  // Default to Computer Networks playlist view so clicking shows all lectures immediately
+  const [activeTab, setActiveTab] = useState('cn');
 
   const watchLaterVideos = videos.filter((v) => watchLaterIds.includes(v.id));
   const likedVideos = videos.filter((v) => likedVideoIds.includes(v.id));
+  const cnVideos = videos.filter((v) => v.playlistId === 'PLxCzCOWd7aiGFBD2-2joCpWOLUrDLvVV_');
 
   return (
-    <div className="page-container">
+    <div className="page-container" style={{ paddingBottom: '60px' }}>
       <div className="page-header-box">
-        <h2>Playlists</h2>
-        <p>Your saved collections, Watch Later, and Liked Videos</p>
+        <h2>Playlists &amp; Courses</h2>
+        <p>Curated course series, continuous mixes, saved collections, Watch Later, and Liked Videos</p>
       </div>
 
-      {/* Playlist Overview Cards */}
+      {/* 1. Playlist Overview Cards Grid */}
       <div className="playlist-cards-grid">
+        {/* Computer Networks Course Playlist Card */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'cn' ? 'active' : ''}`}
+          onClick={() => setActiveTab('cn')}
+          title="Click to view all 106 lectures below"
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/JFF2vJaN0Cw/hqdefault.jpg" 
+              alt="Computer Networks (Complete Playlist)" 
+              className="playlist-box-img"
+            />
+            {/* Clean dark YouTube translucent badge (NO blue block) */}
+            <div className="playlist-box-badge">
+              <MdPlaylistPlay size={22} />
+              <span>{cnVideos.length || 106} videos</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Computer Networks</h4>
+              <span className="privacy-pill public">
+                <FaGraduationCap size={11} style={{ marginRight: '4px' }} /> Course
+              </span>
+            </div>
+            <p className="playlist-box-meta">Gate Smashers • Full Syllabus (OSI, TCP/IP, Subnetting)</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_cn_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All (106 Videos) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
         {/* Watch Later Card */}
         <div 
           className={`playlist-box-card ${activeTab === 'watch-later' ? 'active' : ''}`}
@@ -29,7 +70,7 @@ function Playlists() {
         >
           <div className="playlist-thumb-box">
             <img 
-              src={watchLaterVideos[0]?.thumbnail || videos[0].thumbnail} 
+              src={watchLaterVideos[0]?.thumbnail || videos[0]?.thumbnail} 
               alt="Watch Later" 
               className="playlist-box-img"
             />
@@ -44,9 +85,15 @@ function Playlists() {
               <span className="privacy-pill"><FaLock size={10} /> Private</span>
             </div>
             <p className="playlist-box-meta">Updated today • Auto Queue</p>
-            <Link to="/watch-later" className="view-playlist-btn">
-              Open Full Playlist &gt;
-            </Link>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch-later" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Open Full Playlist &gt;
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -57,11 +104,11 @@ function Playlists() {
         >
           <div className="playlist-thumb-box">
             <img 
-              src={likedVideos[0]?.thumbnail || videos[1].thumbnail} 
+              src={likedVideos[0]?.thumbnail || videos[1]?.thumbnail} 
               alt="Liked Videos" 
               className="playlist-box-img"
             />
-            <div className="playlist-box-badge">
+            <div className="playlist-box-badge liked-badge">
               <AiOutlineLike size={20} />
               <span>{likedVideos.length} videos</span>
             </div>
@@ -72,38 +119,125 @@ function Playlists() {
               <span className="privacy-pill"><FaLock size={10} /> Private</span>
             </div>
             <p className="playlist-box-meta">Synchronized in real-time</p>
-            <Link to="/liked" className="view-playlist-btn">
-              Open Full Playlist &gt;
-            </Link>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/liked" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Open Full Playlist &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Curated YouTube Mix Playlist Card */}
+        <div 
+          className="playlist-box-card"
+          onClick={() => navigate('/watch/v25')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/R7fwt89Vbd0/maxresdefault.jpg" 
+              alt="Mix - Surmedani" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🔀 Mix</span>
+              <span>50+ tracks</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Surmedani</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">Tips Punjabi • Folk & Pop Hits Auto-Queue</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v25" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play Continuous Mix &gt;
+              </Link>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Tab Filter Toggle */}
+      {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
       <div className="playlist-tab-controls">
         <button 
-          className={`playlist-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-          onClick={() => setActiveTab('all')}
+          className={`playlist-tab-btn ${activeTab === 'cn' ? 'active' : ''}`}
+          onClick={() => setActiveTab('cn')}
         >
-          All Items ({watchLaterVideos.length + likedVideos.length})
+          <MdPlaylistPlay size={18} />
+          <span>Computer Networks ({cnVideos.length})</span>
         </button>
+
         <button 
           className={`playlist-tab-btn ${activeTab === 'watch-later' ? 'active' : ''}`}
           onClick={() => setActiveTab('watch-later')}
         >
-          Watch Later ({watchLaterVideos.length})
+          <MdOutlineWatchLater size={16} />
+          <span>Watch Later ({watchLaterVideos.length})</span>
         </button>
+
         <button 
           className={`playlist-tab-btn ${activeTab === 'liked' ? 'active' : ''}`}
           onClick={() => setActiveTab('liked')}
         >
-          Liked Videos ({likedVideos.length})
+          <AiOutlineLike size={16} />
+          <span>Liked Videos ({likedVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
+          onClick={() => setActiveTab('all')}
+        >
+          <span>All Playlists &amp; Videos</span>
         </button>
       </div>
 
-      {/* Active Tab Content */}
-      <section className="video-grid-section" style={{ marginTop: '20px' }}>
+      {/* 3. Computer Networks Playlist Header Banner (When Active) */}
+      {activeTab === 'cn' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/JFF2vJaN0Cw/hqdefault.jpg" 
+              alt="Computer Networks" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Course Playlist • {cnVideos.length} Lectures</div>
+              <h3>Computer Networks (Complete Playlist)</h3>
+              <p className="playlist-detail-banner-channel">
+                Gate Smashers (@GateSmashers) • Varun Singla • Complete GATE &amp; University Syllabus
+              </p>
+              <p className="playlist-detail-banner-desc">
+                From foundational basics to advanced networking: OSI Model, TCP/IP Protocol Suite, Physical Layer, Manchester Encoding, Hardware Devices, Data Link Layer, Flow Control (Stop &amp; Wait, Go-Back-N, Selective Repeat), Routing Protocols (RIP, OSPF, BGP), Subnetting calculations, and Network Security.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_cn_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Lec-1)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
+      <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
+          {activeTab === 'cn' && (
+            cnVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
           {activeTab === 'watch-later' && (
             watchLaterVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
@@ -117,7 +251,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />

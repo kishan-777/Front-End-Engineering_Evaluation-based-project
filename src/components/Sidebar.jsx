@@ -10,15 +10,17 @@ import {
   MdOutlineFeed, 
   MdPodcasts, 
   MdOutlineOutlinedFlag, 
-  MdOutlineFeedback 
+  MdOutlineFeedback,
+  MdOutlineMovie
 } from 'react-icons/md';
-import { SiYoutubeshorts } from 'react-icons/si';
+import { SiYoutubeshorts, SiYoutubemusic } from 'react-icons/si';
 import { AiOutlineLike } from 'react-icons/ai';
 import { HiOutlineFire } from 'react-icons/hi2';
 import { IoGameControllerOutline, IoSettingsOutline, IoHelpCircleOutline } from 'react-icons/io5';
 import { TfiCup } from 'react-icons/tfi';
-import { FiExternalLink } from 'react-icons/fi';
-import { RiVideoLine } from 'react-icons/ri';
+import { RiVideoLine, RiRadioLine } from 'react-icons/ri';
+import { FaYoutube } from 'react-icons/fa';
+import { TbBrandYoutubeKids } from 'react-icons/tb';
 import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
 
@@ -27,7 +29,8 @@ function Sidebar() {
     isSidebarExpanded, 
     channels, 
     subscribedChannels, 
-    toggleSubscribe,
+    hasChannelNewContent,
+    markChannelAsRead,
     setSearchQuery,
     setSelectedCategory,
     setIsSettingsOpen,
@@ -45,6 +48,7 @@ function Sidebar() {
   };
 
   const handleChannelClick = (channel) => {
+    markChannelAsRead(channel.name);
     navigate(`/channel/${channel.id}`);
   };
 
@@ -54,14 +58,20 @@ function Sidebar() {
     navigate(routePath);
   };
 
+  // Resolve subscribed channel objects (STRICTLY channels that exist on our platform)
+  const subscribedChannelObjects = subscribedChannels
+    .map((name) => channels.find((c) => c.name.toLowerCase() === name.toLowerCase()))
+    .filter(Boolean);
+
   return (
     <aside className={`sidebar ${isSidebarExpanded ? 'expanded' : 'collapsed'}`}>
-      {/* Main Section */}
+      {/* 1. Main Navigation: Strictly Home, Shorts, Channels */}
       <div className="sidebar-section">
         <Link 
           to="/" 
           className={`sidebar-item ${currentPath === '/' || currentPath === '/home' ? 'active' : ''}`}
           onClick={handleResetHome}
+          title="Home"
         >
           <MdHome size={22} />
           {isSidebarExpanded && <span>Home</span>}
@@ -70,23 +80,123 @@ function Sidebar() {
         <Link 
           to="/shorts" 
           className={`sidebar-item ${currentPath === '/shorts' ? 'active' : ''}`}
+          title="Shorts"
         >
           <SiYoutubeshorts size={20} />
           {isSidebarExpanded && <span>Shorts</span>}
         </Link>
 
         <Link 
-          to="/subscriptions" 
-          className={`sidebar-item ${currentPath === '/subscriptions' ? 'active' : ''}`}
+          to="/channels" 
+          className={`sidebar-item ${currentPath === '/channels' ? 'active' : ''}`}
+          title="Browse all platform channels"
         >
-          <MdOutlineSubscriptions size={20} />
-          {isSidebarExpanded && <span>Subscriptions</span>}
+          <RiRadioLine size={20} />
+          {isSidebarExpanded && <span>Channels</span>}
         </Link>
+
+        {!isSidebarExpanded && (
+          <Link 
+            to="/subscriptions" 
+            className={`sidebar-item ${currentPath === '/subscriptions' ? 'active' : ''}`}
+            title="Subscriptions"
+          >
+            <MdOutlineSubscriptions size={20} />
+          </Link>
+        )}
       </div>
 
       {isSidebarExpanded && <div className="sidebar-divider" />}
 
-      {/* You / Library Section */}
+      {/* 2. Subscriptions Section: Real-YouTube Subscriptions with Blue Dots & YouTube Link */}
+      {isSidebarExpanded && (
+        <div className="sidebar-section">
+          <div 
+            className="sidebar-heading sidebar-heading-clickable"
+            onClick={() => navigate('/subscriptions')}
+            title="View all Subscriptions"
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '6px', 
+              cursor: 'pointer',
+              userSelect: 'none'
+            }}
+          >
+            <span>Subscriptions</span>
+            <span style={{ fontSize: '13px', fontWeight: 'bold' }}>&gt;</span>
+          </div>
+
+          <div className="sidebar-channels-scroll" style={{ maxHeight: '280px', overflowY: 'auto' }}>
+            {subscribedChannelObjects.map((channel) => {
+              const hasNew = hasChannelNewContent(channel.name);
+              return (
+                <div 
+                  key={channel.id} 
+                  className="channel-item sidebar-sub-channel-row"
+                  title={`${channel.name} (${channel.subscribers || ''})`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '8px 12px',
+                    borderRadius: '10px',
+                    cursor: 'pointer',
+                    transition: 'background 0.15s ease',
+                    gap: '10px'
+                  }}
+                  onClick={() => handleChannelClick(channel)}
+                >
+                  <img 
+                    src={channel.thumbnail} 
+                    alt={channel.name} 
+                    className="channel-img-sm"
+                    style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                  />
+                  <span 
+                    className="channel-title"
+                    style={{ 
+                      flex: 1, 
+                      fontSize: '14px', 
+                      whiteSpace: 'nowrap', 
+                      overflow: 'hidden', 
+                      textOverflow: 'ellipsis',
+                      fontWeight: 500
+                    }}
+                  >
+                    {channel.name}
+                  </span>
+
+                  {/* YouTube Notification Blue Dot: Indicates newly added content */}
+                  {hasNew && (
+                    <span 
+                      className="unread-channel-dot" 
+                      title="New video added in channel!" 
+                    />
+                  )}
+
+                  {/* Icon to jump straight to channel on real YouTube */}
+                  <button
+                    type="button"
+                    className="channel-yt-ext-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.open(channel.channelUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(channel.name)}`, '_blank');
+                    }}
+                    title={`Open ${channel.name} on YouTube`}
+                    aria-label={`Open ${channel.name} on YouTube`}
+                  >
+                    <FaYoutube size={17} color="#ff0000" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {isSidebarExpanded && <div className="sidebar-divider" />}
+
+      {/* 3. You / Library Section */}
       {isSidebarExpanded && (
         <div className="sidebar-section">
           <div className="sidebar-heading">You &gt;</div>
@@ -130,58 +240,7 @@ function Sidebar() {
 
       {isSidebarExpanded && <div className="sidebar-divider" />}
 
-      {/* Subscriptions List Section - ONLY Subscribed Channels */}
-      {isSidebarExpanded && (
-        <div className="sidebar-section">
-          <div className="sidebar-heading">Subscriptions</div>
-          {channels
-            .filter((channel) => subscribedChannels.includes(channel.name))
-            .map((channel) => (
-              <div 
-                key={channel.id} 
-                className="channel-item"
-                title={`${channel.name} (${channel.subscribers})`}
-              >
-                <div 
-                  className="channel-clickable-area"
-                  onClick={() => handleChannelClick(channel)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, cursor: 'pointer', overflow: 'hidden' }}
-                >
-                  <img 
-                    src={channel.thumbnail} 
-                    alt={channel.name} 
-                    className="channel-img-sm"
-                  />
-                  <span className="channel-title" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                    {channel.name}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  className="channel-ext-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.open(channel.channelUrl, '_blank');
-                  }}
-                  title={`Open ${channel.name} on YouTube`}
-                  style={{ background: 'none', border: 'none', color: '#71717a', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}
-                >
-                  <FiExternalLink size={13} />
-                </button>
-              </div>
-            ))}
-          {channels.filter((channel) => subscribedChannels.includes(channel.name)).length === 0 && (
-            <div style={{ padding: '8px 12px', fontSize: '12px', color: 'var(--text-secondary, #71717a)' }}>
-              No subscriptions yet
-            </div>
-          )}
-        </div>
-      )}
-
-      {isSidebarExpanded && <div className="sidebar-divider" />}
-
-      {/* Explore Section - Every button is fully functional! */}
+      {/* 4. Explore Section */}
       {isSidebarExpanded && (
         <div className="sidebar-section">
           <div className="sidebar-heading">Explore</div>
@@ -192,6 +251,14 @@ function Sidebar() {
           >
             <HiOutlineFire size={20} />
             <span>Trending</span>
+          </button>
+          <button 
+            type="button"
+            className={`sidebar-item btn-item ${currentPath === '/entertainment' ? 'active' : ''}`}
+            onClick={() => handleExploreCategory('Entertainment', '/entertainment')}
+          >
+            <MdOutlineMovie size={20} />
+            <span>Entertainment</span>
           </button>
           <button 
             type="button"
@@ -238,7 +305,46 @@ function Sidebar() {
 
       {isSidebarExpanded && <div className="sidebar-divider" />}
 
-      {/* Settings / Footer Section - All 4 buttons functional! */}
+      {/* 5. More from YouTube Section */}
+      {isSidebarExpanded && (
+        <div className="sidebar-section">
+          <div className="sidebar-heading">More from YouTube</div>
+          <a 
+            href="https://www.youtube.com/premium" 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="sidebar-item"
+            title="YouTube Premium"
+          >
+            <FaYoutube size={19} color="#ff0000" />
+            <span>YouTube Premium</span>
+          </a>
+          <a 
+            href="https://music.youtube.com" 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="sidebar-item"
+            title="YouTube Music"
+          >
+            <SiYoutubemusic size={18} color="#ff0000" />
+            <span>YouTube Music</span>
+          </a>
+          <a 
+            href="https://www.youtubekids.com" 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="sidebar-item"
+            title="YouTube Kids"
+          >
+            <TbBrandYoutubeKids size={19} color="#ff0000" />
+            <span>YouTube Kids</span>
+          </a>
+        </div>
+      )}
+
+      {isSidebarExpanded && <div className="sidebar-divider" />}
+
+      {/* 6. Settings / Footer Section */}
       {isSidebarExpanded && (
         <div className="sidebar-section footer-section">
           <div 

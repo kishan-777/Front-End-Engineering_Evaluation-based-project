@@ -12,6 +12,7 @@ import UploadModal from './components/UploadModal';
 import SettingsModal from './components/SettingsModal';
 import HelpModal from './components/HelpModal';
 import FeedbackModal from './components/FeedbackModal';
+import MiniPlayer from './components/MiniPlayer';
 
 import Home from './pages/Home';
 import WatchPage from './pages/WatchPage';
@@ -23,6 +24,7 @@ import WatchLater from './pages/WatchLater';
 import Playlists from './pages/Playlists';
 import Trending from './pages/Trending';
 import ChannelPage from './pages/ChannelPage';
+import Channels from './pages/Channels';
 import MyUploads from './pages/MyUploads';
 import PNF from './pages/PNF';
 import './App.css';
@@ -42,6 +44,9 @@ function AppContent() {
       <HelpModal />
       <FeedbackModal />
 
+      {/* YouTube-Style Floating Miniplayer */}
+      <MiniPlayer />
+
       {/* Main Layout Area */}
       <div className="main-layout">
         {/* Collapsible Sidebar Navigation */}
@@ -56,6 +61,7 @@ function AppContent() {
             <Route path="/watch/:id" element={<WatchPage />} />
             <Route path="/shorts" element={<Shorts />} />
             <Route path="/channel/:id" element={<ChannelPage />} />
+            <Route path="/channels" element={<Channels />} />
             
             {/* Protected Routes (Require User Login / Registration) */}
             <Route 
@@ -107,6 +113,7 @@ function AppContent() {
               } 
             />
             <Route path="/trending" element={<Trending />} />
+            <Route path="/entertainment" element={<Trending />} />
             <Route path="/music" element={<Trending />} />
             <Route path="/gaming" element={<Trending />} />
             <Route path="/news" element={<Trending />} />

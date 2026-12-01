@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   IoMenu, 
@@ -21,6 +21,7 @@ import {
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
+import { getDidYouMean } from '../utils/searchSpellChecker';
 
 function Navbar() {
   const { 
@@ -40,7 +41,9 @@ function Navbar() {
     unreadCount,
     markAllNotificationsRead,
     theme,
-    toggleTheme
+    toggleTheme,
+    youtubeApiKey,
+    fetchLiveYouTube
   } = useApp();
 
   const [isMicActive, setIsMicActive] = useState(false);
@@ -60,6 +63,11 @@ function Navbar() {
         v.category.toLowerCase().includes(searchQuery.toLowerCase())
       ).slice(0, 5)
     : [];
+
+  // Live Spelling Correction Suggestion (Damerau-Levenshtein Engine)
+  const spellSuggestion = useMemo(() => {
+    return getDidYouMean(searchQuery);
+  }, [searchQuery]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -81,6 +89,9 @@ function Navbar() {
   const handleSubmit = (e) => {
     e.preventDefault();
     setShowSuggestions(false);
+    if (searchQuery.trim() && youtubeApiKey) {
+      fetchLiveYouTube(searchQuery.trim());
+    }
     navigate('/');
   };
 
@@ -185,7 +196,7 @@ function Navbar() {
             <input 
               type="text" 
               className="search-input" 
-              placeholder="Search (React, DSA, Gaming, Latent, Music...)" 
+              placeholder="Search" 
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -209,9 +220,25 @@ function Navbar() {
           </button>
         </form>
 
-        {/* Live Search Suggestions Dropdown */}
-        {showSuggestions && suggestions.length > 0 && (
+        {/* Live Search Suggestions Dropdown with Spell Check */}
+        {showSuggestions && (suggestions.length > 0 || spellSuggestion) && (
           <div className="search-suggestions-dropdown">
+            {spellSuggestion && (
+              <div 
+                className="suggestion-spelling-item"
+                onClick={() => {
+                  setSearchQuery(spellSuggestion.suggested);
+                  if (youtubeApiKey) {
+                    fetchLiveYouTube(spellSuggestion.suggested);
+                  }
+                  setShowSuggestions(false);
+                  navigate('/');
+                }}
+              >
+                <FaSearch className="suggestion-icon" color="#38bdf8" />
+                <span>Did you mean: <strong style={{ color: '#38bdf8' }}>{spellSuggestion.suggested}</strong>?</span>
+              </div>
+            )}
             {suggestions.map((item) => (
               <div 
                 key={item.id} 
@@ -282,22 +309,31 @@ function Navbar() {
                 </button>
               </div>
               <div className="notif-list">
-                {notifications.map((item) => (
-                  <div 
-                    key={item.id} 
-                    className={`notif-item ${item.unread ? 'unread' : ''}`}
-                    onClick={() => {
-                      setShowNotifications(false);
-                      navigate(`/watch/${item.videoId}`);
-                    }}
-                  >
-                    <div className="notif-dot" />
-                    <div className="notif-body">
-                      <p className="notif-title">{item.title}</p>
-                      <span className="notif-time">{item.time}</span>
-                    </div>
+                {notifications.length === 0 ? (
+                  <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-secondary, #a1a1aa)', fontSize: '13px' }}>
+                    <p style={{ margin: 0, fontWeight: 500 }}>No new notifications</p>
+                    <span style={{ fontSize: '11px', opacity: 0.8, display: 'block', marginTop: '4px' }}>
+                      Notifications appear only when new content is added.
+                    </span>
                   </div>
-                ))}
+                ) : (
+                  notifications.map((item) => (
+                    <div 
+                      key={item.id} 
+                      className={`notif-item ${item.unread ? 'unread' : ''}`}
+                      onClick={() => {
+                        setShowNotifications(false);
+                        navigate(`/watch/${item.videoId}`);
+                      }}
+                    >
+                      <div className="notif-dot" />
+                      <div className="notif-body">
+                        <p className="notif-title">{item.title}</p>
+                        <span className="notif-time">{item.time}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

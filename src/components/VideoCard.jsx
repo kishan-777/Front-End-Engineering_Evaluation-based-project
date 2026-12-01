@@ -10,11 +10,14 @@ function VideoCard({ video }) {
     likedVideoIds, 
     watchLaterIds, 
     toggleLike, 
-    toggleWatchLater 
+    toggleWatchLater,
+    videoProgress 
   } = useApp();
 
   const isLiked = likedVideoIds.includes(video.id);
   const isSaved = watchLaterIds.includes(video.id);
+  const watchProgress = videoProgress?.[video.id];
+  const watchPercent = watchProgress?.percent || 0;
 
   const handleOpenVideo = () => {
     navigate(`/watch/${video.slug || video.id}`);
@@ -48,6 +51,16 @@ function VideoCard({ video }) {
             Play Video
           </span>
         </div>
+
+        {/* Real YouTube Red Progress Bar */}
+        {watchPercent > 0 && (
+          <div className="thumbnail-progress-track">
+            <div 
+              className="thumbnail-progress-fill" 
+              style={{ width: `${Math.min(100, Math.max(3, watchPercent))}%` }} 
+            />
+          </div>
+        )}
       </div>
 
       {/* Video Information Row */}
