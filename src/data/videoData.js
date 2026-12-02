@@ -40,6 +40,19 @@ export const CHANNELS = [
     description: "Gate Smashers is India's leading platform for Computer Science & IT engineering subjects, GATE preparation, UGC NET, university semester exams, and placement training by Varun Singla."
   },
   {
+    id: "ch_engineeringdigest",
+    name: "Engineering Digest",
+    handle: "@EngineeringDigest",
+    thumbnail: "/images/engineeringdigest_logo.jpg",
+    banner: "/images/engineeringdigest_banner.jpg",
+    bannerPosition: "center 50%",
+    subscribers: "270K subscribers",
+    channelUrl: "https://www.youtube.com/@EngineeringDigest",
+    verified: true,
+    videosCount: "450 videos",
+    description: "Engineering Digest simplifies Computer Science, Backend Engineering, DBMS, Java, Spring Boot, and System Design with clear, practical tutorials and real-world examples."
+  },
+  {
     id: "ch1",
     name: "MrBeast",
     handle: "@MrBeast",
@@ -2782,6 +2795,26 @@ export const VIDEOS = [
     likes: "85K",
     subscribers: "2.91M subscribers",
     description: "Lec-6: What are SSL Certificates & How they work? | System Design | Computer Networks complete course by Varun Singla (Gate Smashers). Lecture 106 of 106 in the complete syllabus for GATE, UGC NET, and university semester exams."
+  },
+
+  {
+    id: "v27",
+    slug: slugify("Database Normalization Explained 1NF 2NF 3NF With SQL Examples Engineering Digest"),
+    title: "Database Normalization Explained: 1NF, 2NF & 3NF With SQL Examples",
+    thumbnail: "https://i.ytimg.com/vi/suKHq3ZLPmU/hqdefault.jpg",
+    duration: "21:14",
+    views: "158K views",
+    timestamp: "1 year ago",
+    channelName: "Engineering Digest",
+    channelId: "ch_engineeringdigest",
+    channelAvatar: "/images/engineeringdigest_logo.jpg",
+    category: "Coding & Tech",
+    videoUrl: "https://www.youtube.com/watch?v=suKHq3ZLPmU",
+    youtubeId: "suKHq3ZLPmU",
+    verified: true,
+    likes: "7.8K",
+    subscribers: "270K subscribers",
+    description: "Database Normalization Explained: 1NF, 2NF & 3NF With SQL Examples by Engineering Digest. Learn how to design clean relational database schemas, eliminate data redundancy, and apply First, Second, and Third Normal Forms step by step."
   },
 
   {
