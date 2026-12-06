@@ -23,15 +23,29 @@ function Shorts() {
   
   // Track which short is currently actively playing in-app
   const [playingShortId, setPlayingShortId] = useState(() => queryId || (shorts[0] && shorts[0].id));
+  const [activeViewportId, setActiveViewportId] = useState(() => queryId || (shorts[0] && shorts[0].id));
   
   // Track which short has comments drawer open
   const [activeCommentShortId, setActiveCommentShortId] = useState(null);
   const [commentInput, setCommentInput] = useState('');
+  const iframeRefs = useRef({});
+  const containerRef = useRef(null);
+
+  const sendPlayerCommand = (shortId, func) => {
+    const iframe = iframeRefs.current[shortId];
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func, args: '' }),
+        '*'
+      );
+    }
+  };
 
   // 1. Auto-scroll to target short if passed in query param
   useEffect(() => {
     if (queryId) {
       setPlayingShortId(queryId);
+      setActiveViewportId(queryId);
       const targetElement = document.getElementById(`short-${queryId}`);
       if (targetElement) {
         setTimeout(() => {
@@ -40,6 +54,43 @@ function Shorts() {
       }
     }
   }, [queryId]);
+
+  // 2. Auto-play on scroll/swipe using IntersectionObserver for instant Shorts engagement
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+            const id = entry.target.getAttribute('data-short-id');
+            if (id) {
+              setActiveViewportId(id);
+              setPlayingShortId(id);
+            }
+          }
+        });
+      },
+      { root: container, threshold: 0.6 }
+    );
+
+    const items = container.querySelectorAll('.shorts-stream-item');
+    items.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [shorts.length]);
+
+  // 3. Instant play/pause via YouTube postMessage on pre-warmed iframes
+  useEffect(() => {
+    Object.keys(iframeRefs.current).forEach((id) => {
+      if (id === playingShortId) {
+        sendPlayerCommand(id, 'playVideo');
+      } else {
+        sendPlayerCommand(id, 'pauseVideo');
+      }
+    });
+  }, [playingShortId]);
 
   // Simple manual click handler for playing shorts (syllabus compliant React state)
   const handleTogglePlay = (shortId) => {
@@ -60,13 +111,17 @@ function Shorts() {
     setCommentInput('');
   };
 
+  const activeIndex = Math.max(0, shorts.findIndex((s) => s.id === activeViewportId));
+
   return (
-    <div className="shorts-page-container">
+    <div className="shorts-page-container" ref={containerRef}>
       <div className="shorts-feed-column">
-        {shorts.map((short) => {
+        {shorts.map((short, idx) => {
           const isLiked = likedVideoIds.includes(short.id);
           const isSubbed = subscribedChannels.includes(short.channelName);
           const isPlaying = playingShortId === short.id;
+          // Pre-warm active short + 1 ahead + 1 behind for instant zero-lag playback
+          const shouldMountIframe = Math.abs(idx - activeIndex) <= 1;
           const isCommentsOpen = activeCommentShortId === short.id;
           const shortComments = comments[short.id] || [
             { id: 'sc1', author: 'Aryan Mehta', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=60&auto=format&fit=crop&q=80', timestamp: '1 day ago', text: 'Insane video! Loved the pacing and edits.', likes: 84 },
@@ -85,15 +140,20 @@ function Shorts() {
                 onClick={() => setPlayingShortId(isPlaying ? null : short.id)}
                 title={isPlaying ? "Click to pause short" : "Click to play short in-app"}
               >
-                {isPlaying ? (
+                {shouldMountIframe && (
                   <iframe
-                    src={`https://www.youtube.com/embed/${short.youtubeId}?autoplay=1&loop=1&playlist=${short.youtubeId}&controls=1&modestbranding=1&rel=0`}
+                    ref={(el) => {
+                      if (el) iframeRefs.current[short.id] = el;
+                      else delete iframeRefs.current[short.id];
+                    }}
+                    src={`https://www.youtube.com/embed/${short.youtubeId}?autoplay=${(idx === 0 && !queryId) || short.id === queryId ? 1 : 0}&enablejsapi=1&playsinline=1&fs=0&loop=1&playlist=${short.youtubeId}&controls=1&modestbranding=1&rel=0`}
                     title={short.title}
                     className="shorts-iframe-player"
+                    style={{ display: isPlaying ? 'block' : 'none' }}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
                   />
-                ) : (
+                )}
+                {!isPlaying && (
                   <>
                     <img 
                       src={short.thumbnail} 
