@@ -60,7 +60,7 @@ a {
   width: 100%;
   max-width: 100vw;
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ---------------------------------------------------------
@@ -532,7 +532,7 @@ a {
   min-height: calc(100vh - var(--nav-height));
   padding: 16px 24px;
   transition: margin-left 0.25s ease, max-width 0.25s ease, width 0.25s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .content-area.sidebar-expanded {
@@ -3187,7 +3187,11 @@ a {
     margin-left: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: 12px !important;
+    padding: 4px 12px 12px !important;
+  }
+
+  .category-chips-container {
+    padding: 4px 0 10px;
   }
 
   .sidebar.expanded {
@@ -6243,13 +6247,20 @@ a {
 
 /* Extra Small Phones (<= 375px, e.g. iPhone SE / 320px-360px Androids) */
 @media (max-width: 375px) {
+  .yt-logo-icon {
+    width: 22px;
+    height: 22px;
+  }
+
   .yt-logo-text {
-    display: none;
+    display: inline-block;
+    font-size: 14.5px;
+    letter-spacing: -0.4px;
   }
 
   .navbar .icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
   }
 
   .watch-action-pill {
