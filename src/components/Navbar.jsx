@@ -6,7 +6,8 @@ import {
   IoClose, 
   IoNotificationsOutline,
   IoSunnyOutline,
-  IoMoonOutline
+  IoMoonOutline,
+  IoArrowBack
 } from 'react-icons/io5';
 import { IoMdMic } from 'react-icons/io';
 import { RiVideoAddLine } from 'react-icons/ri';
@@ -50,10 +51,28 @@ function Navbar() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const navigate = useNavigate();
   const searchWrapperRef = useRef(null);
+  const searchInputRef = useRef(null);
   const notifWrapperRef = useRef(null);
   const userMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (isMobileSearchOpen && searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  }, [isMobileSearchOpen]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 640 && isMobileSearchOpen) {
+        setIsMobileSearchOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isMobileSearchOpen]);
 
   // Live Suggestions computation
   const suggestions = searchQuery.trim().length > 0
@@ -98,6 +117,7 @@ function Navbar() {
   const handleSelectSuggestion = (video) => {
     setSearchQuery(video.title);
     setShowSuggestions(false);
+    setIsMobileSearchOpen(false);
     navigate(`/watch/${video.slug || video.id}`);
   };
 
@@ -165,7 +185,7 @@ function Navbar() {
   };
 
   return (
-    <header className="navbar">
+    <header className={`navbar ${isMobileSearchOpen ? 'mobile-search-active' : ''}`}>
       {/* Left: Hamburger & Brand Logo */}
       <div className="nav-left">
         <button 
@@ -191,9 +211,29 @@ function Navbar() {
 
       {/* Center: Search Bar with Live Suggestions Dropdown */}
       <div className="nav-center" ref={searchWrapperRef}>
-        <form className="search-form" onSubmit={handleSubmit}>
+        <button
+          type="button"
+          className="icon-btn mobile-search-back-btn"
+          onClick={() => {
+            setIsMobileSearchOpen(false);
+            setShowSuggestions(false);
+          }}
+          title="Back"
+          aria-label="Close search"
+        >
+          <IoArrowBack size={21} />
+        </button>
+
+        <form
+          className="search-form"
+          onSubmit={(e) => {
+            handleSubmit(e);
+            setIsMobileSearchOpen(false);
+          }}
+        >
           <div className="search-input-wrapper">
             <input 
+              ref={searchInputRef}
               type="text" 
               className="search-input" 
               placeholder="Search" 
@@ -268,6 +308,17 @@ function Navbar() {
 
       {/* Right: Actions, Notifications, & User Authentication */}
       <div className="nav-right">
+        {/* Mobile Search Trigger (visible on <= 640px) */}
+        <button
+          type="button"
+          className="icon-btn mobile-search-trigger-btn"
+          onClick={() => setIsMobileSearchOpen(true)}
+          title="Search"
+          aria-label="Open search"
+        >
+          <IoSearchOutline size={21} />
+        </button>
+
         {/* Light / Dark Mode Toggle */}
         <button 
           className="icon-btn theme-toggle-btn" 

@@ -35,7 +35,9 @@ export function AppProvider({ children }) {
   // 3. Navigation & UI State
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Autoplay State (Functional across Settings & Watch Page)
