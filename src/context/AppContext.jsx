@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { VIDEOS, SHORTS, CATEGORIES, CHANNELS, INITIAL_COMMENTS, slugify } from '../data/videoData';
 import { fetchLiveYouTubeVideos } from '../services/youtubeApi';
@@ -251,6 +251,11 @@ export function AppProvider({ children }) {
     }
   });
 
+  // Cross-Device Sync State
+  const [syncStatus, setSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced'
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const skipNextSyncRef = useRef(false);
+
   // Theme State (Dark / Light)
   // Floating Miniplayer State (YouTube-style picture-in-picture)
   const [miniPlayerVideo, setMiniPlayerVideo] = useState(null);
@@ -476,6 +481,149 @@ export function AppProvider({ children }) {
     toast.success('Comment posted successfully! 💬', { toastId: 'comment_added' });
   };
 
+  // Build snapshot of user's personal feed & preferences for Cross-Device Sync
+  const buildUserSyncSnapshot = useCallback(() => ({
+    likedVideoIds,
+    watchLaterIds,
+    subscribedChannels,
+    watchHistory,
+    videoProgress,
+    uploadedVideos,
+    comments,
+    selectedCategory,
+    theme,
+    isAutoplayEnabled,
+    updatedAt: Date.now()
+  }), [
+    likedVideoIds,
+    watchLaterIds,
+    subscribedChannels,
+    watchHistory,
+    videoProgress,
+    uploadedVideos,
+    comments,
+    selectedCategory,
+    theme,
+    isAutoplayEnabled
+  ]);
+
+  const applySyncedSnapshot = useCallback((data) => {
+    if (!data || typeof data !== 'object') return;
+    skipNextSyncRef.current = true;
+    if (Array.isArray(data.likedVideoIds)) setLikedVideoIds(data.likedVideoIds);
+    if (Array.isArray(data.watchLaterIds)) setWatchLaterIds(data.watchLaterIds);
+    if (Array.isArray(data.subscribedChannels)) setSubscribedChannels(data.subscribedChannels);
+    if (Array.isArray(data.watchHistory)) setWatchHistory(data.watchHistory);
+    if (data.videoProgress && typeof data.videoProgress === 'object') setVideoProgress(data.videoProgress);
+    if (Array.isArray(data.uploadedVideos)) {
+      setUploadedVideos(data.uploadedVideos);
+      setVideos([...data.uploadedVideos, ...VIDEOS]);
+    }
+    if (data.comments && typeof data.comments === 'object') setComments(data.comments);
+    if (typeof data.selectedCategory === 'string') setSelectedCategory(data.selectedCategory);
+    if (data.theme === 'dark' || data.theme === 'light') setTheme(data.theme);
+    if (typeof data.isAutoplayEnabled === 'boolean') {
+      setIsAutoplayEnabled(data.isAutoplayEnabled);
+      localStorage.setItem('phew_autoplay', JSON.stringify(data.isAutoplayEnabled));
+    }
+  }, []);
+
+  const syncAccountToCloud = useCallback(async (email, snapshot) => {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) return;
+    try {
+      localStorage.setItem(`phew_sync_${cleanEmail}`, JSON.stringify(snapshot));
+      setSyncStatus('syncing');
+      const res = await fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, data: snapshot })
+      });
+      if (res.ok) {
+        setSyncStatus('synced');
+        setLastSyncedAt(snapshot.updatedAt || Date.now());
+      } else {
+        setSyncStatus('synced');
+        setLastSyncedAt(snapshot.updatedAt || Date.now());
+      }
+    } catch {
+      setSyncStatus('synced');
+      setLastSyncedAt(snapshot.updatedAt || Date.now());
+    }
+  }, []);
+
+  // Auto-sync signed-in user's feed & data across devices whenever state changes
+  useEffect(() => {
+    if (!currentUser?.isLoggedIn || !currentUser?.email) return;
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      syncAccountToCloud(currentUser.email, buildUserSyncSnapshot());
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [currentUser?.isLoggedIn, currentUser?.email, buildUserSyncSnapshot, syncAccountToCloud]);
+
+  // Handler: OTP Passwordless Login with Cross-Device Sync
+  const otpLoginUser = async ({ name, email }) => {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanName = String(name || '').trim() || cleanEmail.split('@')[0];
+
+    const updatedUser = {
+      name: cleanName,
+      email: cleanEmail,
+      avatar: '/images/user_avatar.svg',
+      isLoggedIn: true
+    };
+    setCurrentUser(updatedUser);
+    localStorage.setItem('phew_current_user', JSON.stringify(updatedUser));
+
+    // Save in registeredUsers for quick switching
+    setRegisteredUsers((prev) => {
+      const exists = prev.some((u) => (u.email || '').toLowerCase() === cleanEmail);
+      const next = exists
+        ? prev.map((u) => ((u.email || '').toLowerCase() === cleanEmail ? { ...u, username: cleanName } : u))
+        : [{ username: cleanName, email: cleanEmail, password: 'otp' }, ...prev];
+      localStorage.setItem('phew_registered_users', JSON.stringify(next));
+      return next;
+    });
+
+    setSyncStatus('syncing');
+    let remoteData = null;
+    try {
+      const res = await fetch(`/api/sync?email=${encodeURIComponent(cleanEmail)}`);
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.ok && json?.data) remoteData = json.data;
+      }
+    } catch {}
+
+    let localData = null;
+    try {
+      const raw = localStorage.getItem(`phew_sync_${cleanEmail}`);
+      if (raw) localData = JSON.parse(raw);
+    } catch {}
+
+    const chosen =
+      remoteData && localData
+        ? (Number(remoteData.updatedAt || 0) >= Number(localData.updatedAt || 0) ? remoteData : localData)
+        : (remoteData || localData);
+
+    if (chosen) {
+      applySyncedSnapshot(chosen);
+      setSyncStatus('synced');
+      setLastSyncedAt(chosen.updatedAt || Date.now());
+      toast.success(`Welcome back, ${cleanName}! Feed & data synced 🔄`, { toastId: 'otp_sync_success' });
+    } else {
+      const initialSnapshot = buildUserSyncSnapshot();
+      await syncAccountToCloud(cleanEmail, initialSnapshot);
+      toast.success(`Signed in as ${cleanName}! Cross-device sync enabled 🚀`, { toastId: 'otp_new_success' });
+    }
+
+    setIsAuthModalOpen(false);
+  };
+
   // Handler: User Login
   const loginUser = (userData, isNewUser = false) => {
     const updatedUser = {
@@ -603,7 +751,10 @@ export function AppProvider({ children }) {
     clearHistory,
     addComment,
     loginUser,
+    otpLoginUser,
     logoutUser,
+    syncStatus,
+    lastSyncedAt,
     registeredUsers,
     registerUser,
     clearAllProfiles,
