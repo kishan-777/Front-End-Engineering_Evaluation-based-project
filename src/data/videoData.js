@@ -27,6 +27,19 @@ export const CATEGORIES = [
 
 export const CHANNELS = [
   {
+    id: "ch_marvel",
+    name: "Marvel Entertainment",
+    handle: "@marvel",
+    thumbnail: "/images/marvel_logo.jpg",
+    banner: "/images/marvel_banner.jpg",
+    bannerPosition: "center 50%",
+    subscribers: "24.5M subscribers",
+    channelUrl: "https://www.youtube.com/@marvel",
+    verified: true,
+    videosCount: "10K videos",
+    description: "Welcome to Marvel's official YouTube channel! Dive into fan favorite stories from Marvel Studios, Marvel Comics, Marvel Games, and more. Hang with fan favorite characters Spider-Man, Thor, Hulk, Captain America, Iron Man, Black Widow, Black Panther, Bucky Barnes, Yelena, Bob, Deadpool, Wolverine, Daredevil and iconic teams like the Avengers, the Fantastic Four, the X-Men, and more! This YouTube account will return in Avengers: Doomsday. © 2026 MARVEL"
+  },
+  {
     id: "ch_gatesmashers",
     name: "Gate Smashers",
     handle: "@GateSmashers",
@@ -355,6 +368,76 @@ export const SHORTS = [
     youtubeId: "-QvbmLTdxK0",
     likes: "280K",
     comments: "1.9K"
+  },
+  {
+    id: "s8",
+    slug: slugify("Kya banrakas badhiya aadmi hai Panchayat short"),
+    title: "Kya banrakas badhiya aadmi hai?? 😂 #panchayat",
+    thumbnail: "https://i.ytimg.com/vi/Qknb4DrizGg/hq2.jpg",
+    views: "3.4M views",
+    channelName: "Ravi Gupta Shorts",
+    channelId: "ch_ravigupta_short",
+    channelAvatar: "/images/short_panchayat_logo.jpg",
+    videoUrl: "https://www.youtube.com/shorts/Qknb4DrizGg",
+    youtubeId: "Qknb4DrizGg",
+    likes: "245K",
+    comments: "1.4K"
+  },
+  {
+    id: "s9",
+    slug: slugify("How Much Water Does One ChatGPT Prompt Really Use Nishant Chahar"),
+    title: "How Much Water Does One ChatGPT Prompt Really Use? 💧🤖",
+    thumbnail: "https://i.ytimg.com/vi/s9FmhCGv0SA/hq2.jpg",
+    views: "1.8M views",
+    channelName: "Nishant Chahar",
+    channelId: "ch_nishant_short",
+    channelAvatar: "/images/short_nishant_logo.jpg",
+    videoUrl: "https://www.youtube.com/shorts/s9FmhCGv0SA",
+    youtubeId: "s9FmhCGv0SA",
+    likes: "142K",
+    comments: "980"
+  },
+  {
+    id: "s10",
+    slug: slugify("Budget Samsung With Killer Launch Day Price Sillycorns"),
+    title: "Budget Samsung With Killer Launch Day Price 🤯📱",
+    thumbnail: "https://i.ytimg.com/vi/N7pkPONJFrk/hq2.jpg",
+    views: "1.2M views",
+    channelName: "Sillycorns",
+    channelId: "ch_sillycorns_short",
+    channelAvatar: "/images/short_sillycorns_logo.jpg",
+    videoUrl: "https://www.youtube.com/shorts/N7pkPONJFrk",
+    youtubeId: "N7pkPONJFrk",
+    likes: "89K",
+    comments: "620"
+  },
+  {
+    id: "s11",
+    slug: slugify("Avengers Doomsday vs King But SRK Is Playing Smart PJ Explained"),
+    title: "Avengers Doomsday vs King But SRK Is Playing Smart 🔥🎬",
+    thumbnail: "https://i.ytimg.com/vi/D5tN1FlINuQ/hq2.jpg",
+    views: "2.6M views",
+    channelName: "PJ Explained",
+    channelId: "ch_pjexplained_short",
+    channelAvatar: "/images/short_pj_logo.jpg",
+    videoUrl: "https://www.youtube.com/shorts/D5tN1FlINuQ",
+    youtubeId: "D5tN1FlINuQ",
+    likes: "195K",
+    comments: "2.1K"
+  },
+  {
+    id: "s12",
+    slug: slugify("Viral Dubai Chocolate ASMR Bharat ASMR"),
+    title: "Viral Dubai Chocolate ASMR 🍫✨ #shorts #asmrcooking",
+    thumbnail: "https://i.ytimg.com/vi/TBYvBiNLQjw/hq2.jpg",
+    views: "4.1M views",
+    channelName: "Bharat ASMR",
+    channelId: "ch_bharat_asmr_short",
+    channelAvatar: "/images/short_bharat_asmr_logo.jpg",
+    videoUrl: "https://www.youtube.com/shorts/TBYvBiNLQjw",
+    youtubeId: "TBYvBiNLQjw",
+    likes: "320K",
+    comments: "1.7K"
   }
 ];
 
@@ -2795,6 +2878,106 @@ export const VIDEOS = [
     likes: "85K",
     subscribers: "2.91M subscribers",
     description: "Lec-6: What are SSL Certificates & How they work? | System Design | Computer Networks complete course by Varun Singla (Gate Smashers). Lecture 106 of 106 in the complete syllabus for GATE, UGC NET, and university semester exams."
+  },
+
+  {
+    id: "v32",
+    slug: slugify("Avengers Doomsday Final Trailer In Theaters December 18 Marvel Entertainment"),
+    title: "Avengers: Doomsday | Final Trailer | In Theaters December 18",
+    thumbnail: "https://i.ytimg.com/vi/Wb8Tq_HD4E8/hqdefault.jpg",
+    duration: "3:15",
+    views: "101M views",
+    timestamp: "2 days ago",
+    channelName: "Marvel Entertainment",
+    channelId: "ch_marvel",
+    channelAvatar: "/images/marvel_logo.jpg",
+    category: "Entertainment",
+    videoUrl: "https://www.youtube.com/watch?v=Wb8Tq_HD4E8",
+    youtubeId: "Wb8Tq_HD4E8",
+    verified: true,
+    likes: "3.2M",
+    subscribers: "24.5M subscribers",
+    description: "Watch the Final Trailer for Marvel Studios' Avengers: Doomsday, arriving in theaters December 18. Doctor Doom rises as the Avengers, Fantastic Four, and X-Men unite!"
+  },
+
+  {
+    id: "v31",
+    slug: slugify("Avengers Doomsday Official Trailer In Theaters December 18 Marvel Entertainment"),
+    title: "Avengers: Doomsday | Official Trailer | In Theaters December 18",
+    thumbnail: "https://i.ytimg.com/vi/irVNGjRFZGk/hqdefault.jpg",
+    duration: "2:26",
+    views: "95.2M views",
+    timestamp: "1 week ago",
+    channelName: "Marvel Entertainment",
+    channelId: "ch_marvel",
+    channelAvatar: "/images/marvel_logo.jpg",
+    category: "Entertainment",
+    videoUrl: "https://www.youtube.com/watch?v=irVNGjRFZGk",
+    youtubeId: "irVNGjRFZGk",
+    verified: true,
+    likes: "2.9M",
+    subscribers: "24.5M subscribers",
+    description: "The official trailer for Marvel Studios' Avengers: Doomsday. In theaters December 18."
+  },
+
+  {
+    id: "v30",
+    slug: slugify("Avengers Doomsday Special Look In Theaters December 18 Marvel Entertainment"),
+    title: "Avengers: Doomsday | Special Look | In Theaters December 18",
+    thumbnail: "https://i.ytimg.com/vi/X1aFkAkFASk/hqdefault.jpg",
+    duration: "2:10",
+    views: "59.1M views",
+    timestamp: "2 weeks ago",
+    channelName: "Marvel Entertainment",
+    channelId: "ch_marvel",
+    channelAvatar: "/images/marvel_logo.jpg",
+    category: "Entertainment",
+    videoUrl: "https://www.youtube.com/watch?v=X1aFkAkFASk",
+    youtubeId: "X1aFkAkFASk",
+    verified: true,
+    likes: "1.8M",
+    subscribers: "24.5M subscribers",
+    description: "Get a Special Look at Doctor Doom in Marvel Studios' Avengers: Doomsday, in theaters December 18."
+  },
+
+  {
+    id: "v29",
+    slug: slugify("Avengers Doomsday Official Hindi Trailer In Cinemas December 18 Marvel Entertainment"),
+    title: "Avengers: Doomsday | Official Hindi Trailer | In Cinemas December 18",
+    thumbnail: "https://i.ytimg.com/vi/hvKW6iDOZrc/hqdefault.jpg",
+    duration: "2:25",
+    views: "19.2M views",
+    timestamp: "1 week ago",
+    channelName: "Marvel Entertainment",
+    channelId: "ch_marvel",
+    channelAvatar: "/images/marvel_logo.jpg",
+    category: "Entertainment",
+    videoUrl: "https://www.youtube.com/watch?v=hvKW6iDOZrc",
+    youtubeId: "hvKW6iDOZrc",
+    verified: true,
+    likes: "890K",
+    subscribers: "24.5M subscribers",
+    description: "Watch the Official Hindi Trailer of Marvel Studios' Avengers: Doomsday. Releasing in cinemas December 18."
+  },
+
+  {
+    id: "v28",
+    slug: slugify("Avengers Doomsday funny videos RF Fun Time"),
+    title: "Avengers Doomsday funny videos 😂 | RF Fun Time | Avengers Doomsday",
+    thumbnail: "https://i.ytimg.com/vi/aRoxweTiKQE/hqdefault.jpg",
+    duration: "1:22",
+    views: "111K views",
+    timestamp: "4 days ago",
+    channelName: "RF Funtime",
+    channelId: "ch_rffuntime",
+    channelAvatar: "https://i.ytimg.com/vi/aRoxweTiKQE/hqdefault.jpg",
+    category: "Comedy",
+    videoUrl: "https://www.youtube.com/watch?v=aRoxweTiKQE",
+    youtubeId: "aRoxweTiKQE",
+    verified: false,
+    likes: "6.4K",
+    subscribers: "45K subscribers",
+    description: "Avengers Doomsday funny video parody & comedy moments by RF Fun Time!"
   },
 
   {
