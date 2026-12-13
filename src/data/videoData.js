@@ -189,17 +189,17 @@ export const CHANNELS = [
   }
 ,
   {
-    id: "ch_rishab",
-    name: "Rishab Rikhiram Sharma",
-    handle: "@Rishabsmusic",
-    thumbnail: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&auto=format&fit=crop&q=80",
-    banner: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=1200&auto=format&fit=crop&q=80",
+    id: "ch_tmkoc",
+    name: "Taarak Mehta Ka Ooltah Chashmah",
+    handle: "@TaarakMehtaKaOoltahChashmah",
+    thumbnail: "/images/tmkoc_logo.jpg",
+    banner: "/images/tmkoc_banner.jpg",
     bannerPosition: "center 50%",
-    subscribers: "1.24M subscribers",
-    channelUrl: "https://www.youtube.com/@Rishabsmusic",
+    subscribers: "38.8M subscribers",
+    channelUrl: "https://www.youtube.com/@TaarakMehtaKaOoltahChashmah",
     verified: true,
-    videosCount: "165 videos",
-    description: "Youngest disciple of Pt. Ravi Shankar. Pioneering classical sitar music for mental health, meditation, and global spiritual wellness."
+    videosCount: "33K videos",
+    description: "Authored and Created by Asit Kumarr Modi and produced by Neela Film Productions Private Limited, Taarak Mehta Ka Ooltah Chashmah (TMKOC) is an ongoing Indian television show that was first aired on July 28, 2008, and has till date completed over 4700 episodes. SUBSCRIBE to keep yourself updated with the latest on TMKOC, interact with the cast, and have a hearty laugh..!"
   },
   {
     id: "ch_gulzaar",
@@ -3123,22 +3123,22 @@ export const VIDEOS = [
 
   {
     id: "v20",
-    slug: "rama-rama-rishab-rikhiram-sharma-official-music-video-sitar-for-mental-health",
-    title: "Rama Rama - Rishab Rikhiram Sharma (Official Music Video) | Sitar for Mental Health",
-    thumbnail: "https://i.ytimg.com/vi/-eQEFtrOpNw/maxresdefault.jpg",
-    duration: "6:35",
-    views: "2.6M views",
-    timestamp: "3 months ago",
-    channelName: "Rishab Rikhiram Sharma",
-    channelId: "ch_rishab",
-    channelAvatar: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200&auto=format&fit=crop&q=80",
-    category: "Music",
-    videoUrl: "https://www.youtube.com/watch?v=-eQEFtrOpNw",
-    youtubeId: "-eQEFtrOpNw",
+    slug: slugify("Abdul Went Missing From The Society FULL MOVIE Part 1 Taarak Mehta Ka Ooltah Chashmah"),
+    title: "Abdul Went Missing From The Society | FULL MOVIE | Part 1 | Taarak Mehta Ka Ooltah Chashmah",
+    thumbnail: "/images/tmkoc_abdul_thumb.jpg",
+    duration: "56:38",
+    views: "33M views",
+    timestamp: "2 years ago",
+    channelName: "Taarak Mehta Ka Ooltah Chashmah",
+    channelId: "ch_tmkoc",
+    channelAvatar: "/images/tmkoc_logo.jpg",
+    category: "Comedy",
+    videoUrl: "https://www.youtube.com/watch?v=qDxSTmQfPxE",
+    youtubeId: "qDxSTmQfPxE",
     verified: true,
-    likes: "140K",
-    subscribers: "1.24M subscribers",
-    description: "Rama Rama – Rishab Rikhiram Sharma | Official Music Video | Sitar for Mental Health. After the overwhelming love and countless requests following my performance at the Ramayan trailer launch, I present this soulful composition."
+    likes: "485K",
+    subscribers: "38.8M subscribers",
+    description: "Abdul Went Missing From The Society | FULL MOVIE | Part 1 | Taarak Mehta Ka Ooltah Chashmah Ep 4165 - 4167. Watch Gokuldham Society come together in this hilarious & emotional full-length TMKOC special!"
   },
 
   {
@@ -3635,10 +3635,10 @@ export const INITIAL_COMMENTS = {
   v20: [
     {
       id: "c20_1",
-      author: "Aditi Rao",
+      author: "GokuldhamFan",
       avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=60&auto=format&fit=crop&q=80",
       timestamp: "1 month ago",
-      text: "Rishab's sitar strings create pure divine vibrations. Such immense peace for mental health!",
+      text: "Classic TMKOC comedy! Everyone in Gokuldham Society looking for Abdul is timeless 😂",
       likes: 840,
       replies: 15
     }
