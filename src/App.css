@@ -6486,3 +6486,24 @@ a {
 [data-theme="light"] .otp-profile-meta strong {
   color: #0f172a;
 }
+
+/* Mobile Touch-and-Hold 2x Speed Zone (Touchscreens Only) */
+.touch-2x-zone {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .touch-2x-zone {
+    display: block;
+    position: absolute;
+    top: 44px;
+    bottom: 56px;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

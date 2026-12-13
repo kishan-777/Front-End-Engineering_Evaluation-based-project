@@ -88,10 +88,30 @@ function WatchPage() {
   const [seekToast, setSeekToast] = useState(null);
   const seekToastTimeoutRef = useRef(null);
 
-  // 1.05 2x Playback Speed on Spacebar Hold
+  // 1.05 2x Playback Speed on Spacebar Hold (Desktop) & Touch-Hold (Mobile)
   const [is2xActive, setIs2xActive] = useState(false);
   const spaceHoldTimerRef = useRef(null);
   const isSpaceHeldRef = useRef(false);
+  const touchHoldTimerRef = useRef(null);
+  const isTouch2xHeldRef = useRef(false);
+  const touchStartPosRef = useRef(null);
+
+  const setPlaybackSpeedSafe = (rate) => {
+    if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
+      try {
+        playerRef.current.setPlaybackRate(rate);
+      } catch {}
+    }
+    const iframe = playerContainerRef.current?.querySelector('iframe');
+    if (iframe && iframe.contentWindow) {
+      try {
+        iframe.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [rate] }),
+          '*'
+        );
+      } catch {}
+    }
+  };
 
   // 1.06 Corner Mouse Movement Immediate Disappear (Fullscreen)
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -796,27 +816,42 @@ function WatchPage() {
 
   // Keyboard navigation: Left/Right Arrow = 5s, J/L = 10s, Spacebar Hold = 2x Speed
   useEffect(() => {
+    // Reclaim keyboard focus when user clicks inside YouTube iframe so Spacebar/Shortcuts always work
+    const handleIframeFocusReclaim = () => {
+      setTimeout(() => {
+        if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+          window.focus();
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+        }
+      }, 150);
+    };
+
     const handleKeyDown = (e) => {
       const activeEl = document.activeElement;
       const tagName = activeEl ? activeEl.tagName.toUpperCase() : '';
-      if (tagName === 'INPUT' || tagName === 'TEXTAREA' || activeEl?.isContentEditable) {
+      if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || activeEl?.isContentEditable) {
         return;
       }
 
       // Spacebar continuous hold -> switches to 2x speed with HUD
-      if (e.code === 'Space') {
+      if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
-        if (e.repeat) return;
+        e.stopPropagation();
         if (!isSpaceHeldRef.current && !spaceHoldTimerRef.current) {
           spaceHoldTimerRef.current = setTimeout(() => {
             isSpaceHeldRef.current = true;
             setIs2xActive(true);
-            if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
+            setPlaybackSpeedSafe(2);
+            if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
               try {
-                playerRef.current.setPlaybackRate(2);
+                if (playerRef.current.getPlayerState() !== 1) {
+                  playerRef.current.playVideo();
+                }
               } catch {}
             }
-          }, 180);
+          }, 160);
         }
         return;
       }
@@ -839,12 +874,13 @@ function WatchPage() {
     const handleKeyUp = (e) => {
       const activeEl = document.activeElement;
       const tagName = activeEl ? activeEl.tagName.toUpperCase() : '';
-      if (tagName === 'INPUT' || tagName === 'TEXTAREA' || activeEl?.isContentEditable) {
+      if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || activeEl?.isContentEditable) {
         return;
       }
 
-      if (e.code === 'Space') {
+      if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
+        e.stopPropagation();
         if (spaceHoldTimerRef.current) {
           clearTimeout(spaceHoldTimerRef.current);
           spaceHoldTimerRef.current = null;
@@ -854,11 +890,7 @@ function WatchPage() {
           // Revert 2x back to 1x
           isSpaceHeldRef.current = false;
           setIs2xActive(false);
-          if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
-            try {
-              playerRef.current.setPlaybackRate(1);
-            } catch {}
-          }
+          setPlaybackSpeedSafe(1);
         } else {
           // Short tap -> toggle play/pause
           if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
@@ -876,27 +908,90 @@ function WatchPage() {
     };
 
     const handleWindowBlur = () => {
+      handleIframeFocusReclaim();
+      if (spaceHoldTimerRef.current) {
+        clearTimeout(spaceHoldTimerRef.current);
+        spaceHoldTimerRef.current = null;
+      }
       if (isSpaceHeldRef.current) {
         isSpaceHeldRef.current = false;
         setIs2xActive(false);
-        if (playerRef.current && typeof playerRef.current.setPlaybackRate === 'function') {
-          try {
-            playerRef.current.setPlaybackRate(1);
-          } catch {}
-        }
+        setPlaybackSpeedSafe(1);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    document.addEventListener('keydown', handleKeyDown, { capture: true });
+    document.addEventListener('keyup', handleKeyUp, { capture: true });
     window.addEventListener('blur', handleWindowBlur);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      document.removeEventListener('keydown', handleKeyDown, { capture: true });
+      document.removeEventListener('keyup', handleKeyUp, { capture: true });
       window.removeEventListener('blur', handleWindowBlur);
     };
   }, []);
+
+  // Mobile Touch-and-Hold 2x Playback Speed Handlers
+  const handleTouchStart2x = (e) => {
+    if (isScreenLocked || !e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    touchStartPosRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
+    isTouch2xHeldRef.current = false;
+
+    if (touchHoldTimerRef.current) clearTimeout(touchHoldTimerRef.current);
+    touchHoldTimerRef.current = setTimeout(() => {
+      isTouch2xHeldRef.current = true;
+      setIs2xActive(true);
+      setPlaybackSpeedSafe(2);
+      if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
+        try {
+          if (playerRef.current.getPlayerState() !== 1) {
+            playerRef.current.playVideo();
+          }
+        } catch {}
+      }
+    }, 220);
+  };
+
+  const handleTouchMove2x = (e) => {
+    if (!touchStartPosRef.current || !e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = Math.abs(t.clientX - touchStartPosRef.current.x);
+    const dy = Math.abs(t.clientY - touchStartPosRef.current.y);
+    // Cancel hold timer if user is scrolling/swiping
+    if ((dx > 12 || dy > 12) && !isTouch2xHeldRef.current) {
+      if (touchHoldTimerRef.current) {
+        clearTimeout(touchHoldTimerRef.current);
+        touchHoldTimerRef.current = null;
+      }
+      touchStartPosRef.current = null;
+    }
+  };
+
+  const handleTouchEnd2x = () => {
+    if (touchHoldTimerRef.current) {
+      clearTimeout(touchHoldTimerRef.current);
+      touchHoldTimerRef.current = null;
+    }
+    if (isTouch2xHeldRef.current) {
+      isTouch2xHeldRef.current = false;
+      setIs2xActive(false);
+      setPlaybackSpeedSafe(1);
+    } else if (touchStartPosRef.current && Date.now() - touchStartPosRef.current.time < 220) {
+      // Quick tap on mobile video surface -> toggle play/pause
+      if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
+        try {
+          const st = playerRef.current.getPlayerState();
+          if (st === 1) {
+            playerRef.current.pauseVideo();
+          } else {
+            playerRef.current.playVideo();
+          }
+        } catch {}
+      }
+    }
+    touchStartPosRef.current = null;
+  };
 
   return (
     <div className="watch-page-container">
@@ -935,6 +1030,18 @@ function WatchPage() {
               ref={playerContainerRef}
               className="embedded-video-frame"
               id="yt-player-container"
+            />
+          )}
+
+          {/* Mobile Touch-and-Hold 2x Speed Zone (Active only on touch screens, leaves bottom/top player controls unobstructed) */}
+          {!isAsleep && !isScreenLocked && (
+            <div
+              className="touch-2x-zone"
+              onTouchStart={handleTouchStart2x}
+              onTouchMove={handleTouchMove2x}
+              onTouchEnd={handleTouchEnd2x}
+              onTouchCancel={handleTouchEnd2x}
+              aria-hidden="true"
             />
           )}
 
