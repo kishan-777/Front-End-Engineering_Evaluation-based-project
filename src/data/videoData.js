@@ -27,6 +27,19 @@ export const CATEGORIES = [
 
 export const CHANNELS = [
   {
+    id: "ch_shemaroo",
+    name: "Shemaroo",
+    handle: "@shemaroo",
+    thumbnail: "/images/movie_fbo_logo.jpg",
+    banner: "/images/movie_fbo_banner.jpg",
+    bannerPosition: "center 50%",
+    subscribers: "62.5M subscribers",
+    channelUrl: "https://www.youtube.com/@shemaroo",
+    verified: true,
+    videosCount: "14K videos",
+    description: "Welcome to ShemarooEnt, one of the finest destinations for exclusive Bollywood movies, comedy scenes, music, and entertainment content on YouTube."
+  },
+  {
     id: "ch_marvel",
     name: "Marvel Entertainment",
     handle: "@marvel",
@@ -2878,6 +2891,26 @@ export const VIDEOS = [
     likes: "85K",
     subscribers: "2.91M subscribers",
     description: "Lec-6: What are SSL Certificates & How they work? | System Design | Computer Networks complete course by Varun Singla (Gate Smashers). Lecture 106 of 106 in the complete syllabus for GATE, UGC NET, and university semester exams."
+  },
+
+  {
+    id: "v33",
+    slug: slugify("13B New Released Full Hindi Horror Movie 4K R Madhavan Neetu Chandra Shemaroo"),
+    title: "13B - New Released Full Hindi Horror Movie 4K - R. Madhavan, Neetu Chandra, Sachin Khedekar, Murali",
+    thumbnail: "/images/movie_fbo_thumb.jpg",
+    duration: "2:17:25",
+    views: "14.4M views",
+    timestamp: "1 month ago",
+    channelName: "Shemaroo",
+    channelId: "ch_shemaroo",
+    channelAvatar: "/images/movie_fbo_logo.jpg",
+    category: "Entertainment",
+    videoUrl: "https://www.youtube.com/watch?v=fboOF3l9bC8",
+    youtubeId: "fboOF3l9bC8",
+    verified: true,
+    likes: "310K",
+    subscribers: "62.5M subscribers",
+    description: "Watch the full Hindi horror-thriller movie 13B: Fear Has a New Address (4K) starring R. Madhavan, Neetu Chandra, Sachin Khedekar, and Murali, presented by Shemaroo."
   },
 
   {
