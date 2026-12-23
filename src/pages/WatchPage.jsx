@@ -20,7 +20,7 @@ import {
 import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
 import { exportNotesToPdf } from '../utils/exportNotesPdf';
-import { MdPictureInPictureAlt } from 'react-icons/md';
+import { MdPictureInPictureAlt, MdSpeed } from 'react-icons/md';
 
 function timeStringToSeconds(str) {
   if (!str) return 0;
@@ -132,6 +132,14 @@ function WatchPage() {
   const [isAsleep, setIsAsleep] = useState(false);
   const sleepMenuRef = useRef(null);
 
+  // 2.1 Persistent Playback Speed Selector (stays open until user clicks elsewhere / on screen)
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const playbackRateRef = useRef(1);
+  playbackRateRef.current = playbackRate;
+  const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const speedMenuRef = useRef(null);
+  const SPEED_OPTIONS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
   // 3. Tab State ('comments' | 'notes')
   const [activeTab, setActiveTab] = useState('comments');
 
@@ -231,16 +239,35 @@ function WatchPage() {
     return () => clearInterval(interval);
   }, [sleepRemaining]);
 
-  // Close sleep dropdown on outside click
+  // Close sleep & playback speed dropdowns on outside click, touch, or video iframe click
   useEffect(() => {
     const handleOutside = (e) => {
       if (sleepMenuRef.current && !sleepMenuRef.current.contains(e.target)) {
         setShowSleepMenu(false);
       }
+      if (speedMenuRef.current && !speedMenuRef.current.contains(e.target)) {
+        setShowSpeedMenu(false);
+      }
+    };
+    const handleIframeClickDismiss = () => {
+      setShowSleepMenu(false);
+      setShowSpeedMenu(false);
     };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside, { passive: true });
+    window.addEventListener('blur', handleIframeClickDismiss);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      window.removeEventListener('blur', handleIframeClickDismiss);
+    };
   }, []);
+
+  const handleSelectPlaybackRate = (rate) => {
+    setPlaybackRate(rate);
+    setPlaybackSpeedSafe(rate);
+    // Intentionally keep showSpeedMenu open so user can test/switch speeds freely until clicking elsewhere
+  };
 
   const isLiked = likedVideoIds.includes(currentVideo.id);
   const isSaved = watchLaterIds.includes(currentVideo.id);
@@ -901,10 +928,10 @@ function WatchPage() {
         }
 
         if (isSpaceHeldRef.current) {
-          // Revert 2x back to 1x
+          // Revert 2x back to user's selected speed
           isSpaceHeldRef.current = false;
           setIs2xActive(false);
-          setPlaybackSpeedSafe(1);
+          setPlaybackSpeedSafe(playbackRateRef.current);
         } else {
           // Short tap -> toggle play/pause
           if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
@@ -930,7 +957,7 @@ function WatchPage() {
       if (isSpaceHeldRef.current) {
         isSpaceHeldRef.current = false;
         setIs2xActive(false);
-        setPlaybackSpeedSafe(1);
+        setPlaybackSpeedSafe(playbackRateRef.current);
       }
     };
 
@@ -990,7 +1017,7 @@ function WatchPage() {
     if (isTouch2xHeldRef.current) {
       isTouch2xHeldRef.current = false;
       setIs2xActive(false);
-      setPlaybackSpeedSafe(1);
+      setPlaybackSpeedSafe(playbackRateRef.current);
     } else if (touchStartPosRef.current && Date.now() - touchStartPosRef.current.time < 220) {
       // Quick tap on mobile video surface -> toggle play/pause
       if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
@@ -1187,6 +1214,39 @@ function WatchPage() {
               <MdPictureInPictureAlt size={16} />
               <span>Miniplayer</span>
             </button>
+
+            {/* PLAYBACK SPEED ACTION (Persistent menu until clicking elsewhere) */}
+            <div style={{ position: 'relative' }} ref={speedMenuRef}>
+              <button
+                type="button"
+                className={`watch-action-pill ${playbackRate !== 1 ? 'active' : ''}`}
+                onClick={() => setShowSpeedMenu((prev) => !prev)}
+                title="Change playback speed"
+                style={playbackRate !== 1 ? { borderColor: '#38bdf8', color: '#38bdf8' } : {}}
+              >
+                <MdSpeed size={16} />
+                <span>{playbackRate === 1 ? 'Speed' : `${playbackRate}x`}</span>
+              </button>
+
+              {showSpeedMenu && (
+                <div className="sleep-options-dialog" style={{ minWidth: '175px' }}>
+                  <span style={{ fontSize: '11px', color: '#71717a', padding: '4px 8px', fontWeight: 700, letterSpacing: '0.5px' }}>
+                    PLAYBACK SPEED
+                  </span>
+                  {SPEED_OPTIONS.map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      className={`sleep-option-btn ${playbackRate === rate ? 'active' : ''}`}
+                      onClick={() => handleSelectPlaybackRate(rate)}
+                    >
+                      <span>{rate === 1 ? '1x (Normal)' : `${rate}x`}</span>
+                      {playbackRate === rate && <span style={{ fontSize: '12px', color: '#38bdf8' }}>✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* SLEEP TIMER ACTION */}
             <div style={{ position: 'relative' }} ref={sleepMenuRef}>
