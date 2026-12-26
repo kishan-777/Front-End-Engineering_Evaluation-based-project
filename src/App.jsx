@@ -30,7 +30,7 @@ import PNF from './pages/PNF';
 import './App.css';
 
 function AppContent() {
-  const { isSidebarExpanded } = useApp();
+  const { isSidebarExpanded, setIsSidebarExpanded } = useApp();
 
   return (
     <div className="app-container">
@@ -49,6 +49,15 @@ function AppContent() {
 
       {/* Main Layout Area */}
       <div className="main-layout">
+        {/* Mobile Backdrop: Tap anywhere outside sidebar to close menu */}
+        {isSidebarExpanded && (
+          <div
+            className="sidebar-mobile-backdrop"
+            onClick={() => setIsSidebarExpanded(false)}
+            aria-label="Close navigation menu"
+          />
+        )}
+
         {/* Collapsible Sidebar Navigation */}
         <Sidebar />
 

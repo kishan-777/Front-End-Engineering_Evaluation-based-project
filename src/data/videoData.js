@@ -295,6 +295,20 @@ export const CHANNELS = [
     videosCount: "1.1K videos",
     description: "The Prakhar Gupta Xperience (PGX) – The Most Entertaining and Intellectual Conversations. Raw, thought-provoking dialogue that brings deeper meaning to everyday conversation."
   }
+,
+  {
+    id: "ch_yrf",
+    name: "YRF",
+    handle: "@yrf",
+    thumbnail: "https://i.ytimg.com/vi/m66aEQ3Ssdw/hqdefault.jpg",
+    banner: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1200&auto=format&fit=crop&q=80",
+    bannerPosition: "center center",
+    subscribers: "68M subscribers",
+    channelUrl: "https://www.youtube.com/@yrf",
+    verified: true,
+    videosCount: "4.5K videos",
+    description: "Official YouTube Channel of Yash Raj Films (YRF). Home to Bollywood blockbusters, iconic songs, trailers, and behind-the-scenes exclusives."
+  }
 ];
 
 export const SHORTS = [
@@ -8621,6 +8635,26 @@ export const VIDEOS = [
     likes: "740K",
     subscribers: "316M subscribers",
     description: "FIGHTER: Sher Khul Gaye Song, Hrithik, Deepika, Vishal-Sheykhar, Benny, Shilpa, Kumaar, Bosco-Caesar — part of Mix - Daddy Cool (KING & SRK Hits)."
+  }
+,
+  {
+    id: "v_do_dhaari_talwaar",
+    slug: "do-dhaari-talwaar-full-song-mere-brother-ki-dulhan",
+    title: "Do Dhaari Talwaar | Full Song | Mere Brother Ki Dulhan | Katrina Kaif, Imran Khan, Ali Zafar, Tara",
+    thumbnail: "https://i.ytimg.com/vi/m66aEQ3Ssdw/hqdefault.jpg",
+    duration: "4:52",
+    views: "205M views",
+    timestamp: "13 years ago",
+    channelName: "YRF",
+    channelId: "ch_yrf",
+    channelAvatar: "https://i.ytimg.com/vi/m66aEQ3Ssdw/hqdefault.jpg",
+    category: "Music",
+    videoUrl: "https://www.youtube.com/watch?v=m66aEQ3Ssdw",
+    youtubeId: "m66aEQ3Ssdw",
+    verified: true,
+    likes: "1.1M",
+    subscribers: "68M subscribers",
+    description: "Do Dhaari Talwaar full song from Mere Brother Ki Dulhan starring Katrina Kaif, Imran Khan, Ali Zafar & Tara D'Souza. Music by Sohail Sen."
   }
 ];
 

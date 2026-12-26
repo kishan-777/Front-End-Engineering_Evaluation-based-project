@@ -9,12 +9,14 @@ import {
   FaThumbsUp, 
   FaSortAmountDown,
   FaPlay,
+  FaPause,
   FaLock,
   FaUnlock,
   FaMoon,
   FaStickyNote,
   FaFilePdf,
   FaTrash,
+  FaStepBackward,
   FaStepForward
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
@@ -134,6 +136,9 @@ function WatchPage() {
 
   // 2.1 Persistent Playback Speed Selector (stays open until user clicks elsewhere / on screen)
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(true);
+  const [showPlaylistQueue, setShowPlaylistQueue] = useState(true);
+  const [isQueueShuffled, setIsQueueShuffled] = useState(false);
   const playbackRateRef = useRef(1);
   playbackRateRef.current = playbackRate;
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
@@ -465,15 +470,54 @@ function WatchPage() {
     setAutoplayCountdown(3);
   };
 
-  // Navigate to and play next video smoothly (no notifications, instant playback)
+  // Navigate to and play next/previous video smoothly
   const playNextVideo = () => {
     setAutoplayCountdown(null);
+    if (currentVideo.playlistId) {
+      const plVideos = videos.filter((v) => v.playlistId === currentVideo.playlistId);
+      const idx = plVideos.findIndex((v) => v.id === currentVideo.id);
+      if (idx !== -1 && idx + 1 < plVideos.length) {
+        autoplayTriggeredForVideoRef.current = null;
+        const nextPl = plVideos[idx + 1];
+        navigate(`/watch/${nextPl.slug || nextPl.id}`);
+        return;
+      }
+    }
     const next = recommendationsRef.current[0];
     if (next) {
-      // Clear triggered ref so next video can eventually trigger its own autoplay when it ends
       autoplayTriggeredForVideoRef.current = null;
       navigate(`/watch/${next.slug || next.id}`);
     }
+  };
+
+  const playPreviousVideo = () => {
+    setAutoplayCountdown(null);
+    if (currentVideo.playlistId) {
+      const plVideos = videos.filter((v) => v.playlistId === currentVideo.playlistId);
+      const idx = plVideos.findIndex((v) => v.id === currentVideo.id);
+      if (idx > 0) {
+        autoplayTriggeredForVideoRef.current = null;
+        const prevPl = plVideos[idx - 1];
+        navigate(`/watch/${prevPl.slug || prevPl.id}`);
+        return;
+      }
+    }
+    navigate(-1);
+  };
+
+  // Dedicated Play/Pause button handler (clicking video screen no longer toggles play/pause)
+  const handleTogglePlayPause = () => {
+    if (!playerRef.current || typeof playerRef.current.getPlayerState !== 'function') return;
+    try {
+      const st = playerRef.current.getPlayerState();
+      if (st === 1) {
+        playerRef.current.pauseVideo();
+        setIsVideoPlaying(false);
+      } else {
+        playerRef.current.playVideo();
+        setIsVideoPlaying(true);
+      }
+    } catch {}
   };
 
   // Autoplay Countdown Tick: 3 -> 2 -> 1 -> playNextVideo
@@ -1018,19 +1062,8 @@ function WatchPage() {
       isTouch2xHeldRef.current = false;
       setIs2xActive(false);
       setPlaybackSpeedSafe(playbackRateRef.current);
-    } else if (touchStartPosRef.current && Date.now() - touchStartPosRef.current.time < 220) {
-      // Quick tap on mobile video surface -> toggle play/pause
-      if (playerRef.current && typeof playerRef.current.getPlayerState === 'function') {
-        try {
-          const st = playerRef.current.getPlayerState();
-          if (st === 1) {
-            playerRef.current.pauseVideo();
-          } else {
-            playerRef.current.playVideo();
-          }
-        } catch {}
-      }
     }
+    // Intentionally do NOT toggle play/pause on video surface tap; only the Play/Pause button controls playback.
     touchStartPosRef.current = null;
   };
 
@@ -1137,6 +1170,131 @@ function WatchPage() {
           )}
         </div>
 
+        {/* 1.5 Dedicated Transport Controls: Previous / Play-Pause / Next */}
+        <div className="player-transport-bar">
+          <button
+            type="button"
+            className="transport-btn"
+            onClick={playPreviousVideo}
+            title="Previous video"
+            aria-label="Previous video"
+          >
+            <FaStepBackward size={14} />
+            <span>Prev</span>
+          </button>
+
+          <button
+            type="button"
+            className="transport-btn transport-play-btn"
+            onClick={handleTogglePlayPause}
+            title={isVideoPlaying ? 'Pause' : 'Play'}
+            aria-label={isVideoPlaying ? 'Pause' : 'Play'}
+          >
+            {isVideoPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
+            <span>{isVideoPlaying ? 'Pause' : 'Play'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="transport-btn"
+            onClick={playNextVideo}
+            title="Next video"
+            aria-label="Next video"
+          >
+            <span>Next</span>
+            <FaStepForward size={14} />
+          </button>
+        </div>
+
+        {/* Mobile Backdrop for Speed & Sleep Bottom Sheets */}
+        {(showSpeedMenu || showSleepMenu) && (
+          <div
+            className="mobile-sheet-backdrop"
+            onClick={() => {
+              setShowSpeedMenu(false);
+              setShowSleepMenu(false);
+              setShowCustomSleepInput(false);
+            }}
+          />
+        )}
+
+        {/* 1.75 YouTube-style Playlist / Mix Queue Panel (When watching a Mix/Playlist video) */}
+        {currentVideo.playlistId && (() => {
+          const baseQueue = videos.filter((v) => v.playlistId === currentVideo.playlistId);
+          if (baseQueue.length <= 1) return null;
+          const displayQueue = isQueueShuffled
+            ? [currentVideo, ...baseQueue.filter((v) => v.id !== currentVideo.id).reverse()]
+            : baseQueue;
+          return showPlaylistQueue ? (
+            <div className="yt-mix-queue-card">
+              <div className="yt-mix-queue-header">
+                <div className="yt-mix-queue-meta">
+                  <div className="yt-mix-queue-title">
+                    <span>📡 {currentVideo.playlistTitle || 'Mix Playlist'}</span>
+                  </div>
+                  <div className="yt-mix-queue-subtitle">
+                    Mixes are playlists PheW TuBe makes for you • {baseQueue.length} tracks
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="yt-mix-close-btn"
+                  onClick={() => setShowPlaylistQueue(false)}
+                  aria-label="Collapse playlist queue"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="yt-mix-queue-toolbar">
+                <button
+                  type="button"
+                  className={`yt-mix-tool-btn ${isQueueShuffled ? 'active' : ''}`}
+                  onClick={() => setIsQueueShuffled((prev) => !prev)}
+                  title="Shuffle queue order"
+                >
+                  ⇄ {isQueueShuffled ? 'Shuffled' : 'Shuffle'}
+                </button>
+                <span className="yt-mix-count-label">
+                  {baseQueue.findIndex((v) => v.id === currentVideo.id) + 1} / {baseQueue.length}
+                </span>
+              </div>
+              <div className="yt-mix-queue-list">
+                {displayQueue.map((item) => {
+                  const isActiveItem = item.id === currentVideo.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`yt-mix-queue-item ${isActiveItem ? 'active' : ''}`}
+                      onClick={() => navigate(`/watch/${item.slug || item.id}`)}
+                    >
+                      <span className="yt-mix-handle">{isActiveItem ? '▶' : '='}</span>
+                      <div className="yt-mix-thumb-wrap">
+                        <img src={item.thumbnail} alt={item.title} loading="lazy" />
+                        <span className="yt-mix-dur">{item.duration}</span>
+                      </div>
+                      <div className="yt-mix-item-info">
+                        <div className="yt-mix-item-title">{item.title}</div>
+                        <div className="yt-mix-item-meta">
+                          {item.channelName} • {item.views}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="yt-mix-reopen-bar"
+              onClick={() => setShowPlaylistQueue(true)}
+            >
+              <span>📡 {currentVideo.playlistTitle || 'Mix Playlist'}</span>
+              <span>Show queue ({baseQueue.length}) ▾</span>
+            </button>
+          );
+        })()}
+
         {/* 2. Video Title */}
         <h1 className="watch-video-title">{currentVideo.title}</h1>
 
@@ -1229,21 +1387,60 @@ function WatchPage() {
               </button>
 
               {showSpeedMenu && (
-                <div className="sleep-options-dialog" style={{ minWidth: '175px' }}>
-                  <span style={{ fontSize: '11px', color: '#71717a', padding: '4px 8px', fontWeight: 700, letterSpacing: '0.5px' }}>
-                    PLAYBACK SPEED
-                  </span>
-                  {SPEED_OPTIONS.map((rate) => (
+                <div className="sleep-options-dialog mobile-bottom-sheet speed-slider-sheet" style={{ minWidth: '250px' }}>
+                  <div className="sheet-drag-handle" />
+                  <div className="sheet-header-row">
+                    <span className="sheet-title">PLAYBACK SPEED</span>
                     <button
-                      key={rate}
                       type="button"
-                      className={`sleep-option-btn ${playbackRate === rate ? 'active' : ''}`}
-                      onClick={() => handleSelectPlaybackRate(rate)}
+                      className="sheet-close-btn"
+                      onClick={() => setShowSpeedMenu(false)}
+                      aria-label="Close playback speed menu"
                     >
-                      <span>{rate === 1 ? '1x (Normal)' : `${rate}x`}</span>
-                      {playbackRate === rate && <span style={{ fontSize: '12px', color: '#38bdf8' }}>✓</span>}
+                      ✕
                     </button>
-                  ))}
+                  </div>
+                  <div className="speed-readout-value">{playbackRate.toFixed(2)}x</div>
+                  <div className="speed-slider-row">
+                    <button
+                      type="button"
+                      className="speed-step-btn"
+                      onClick={() => handleSelectPlaybackRate(Math.max(0.25, Number((playbackRate - 0.25).toFixed(2))))}
+                      aria-label="Decrease speed"
+                    >
+                      −
+                    </button>
+                    <input
+                      type="range"
+                      min="0.25"
+                      max="2"
+                      step="0.05"
+                      value={playbackRate}
+                      onChange={(e) => handleSelectPlaybackRate(parseFloat(e.target.value))}
+                      className="speed-range-input"
+                      aria-label="Playback speed slider"
+                    />
+                    <button
+                      type="button"
+                      className="speed-step-btn"
+                      onClick={() => handleSelectPlaybackRate(Math.min(2, Number((playbackRate + 0.25).toFixed(2))))}
+                      aria-label="Increase speed"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="speed-preset-pills">
+                    {[0.5, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
+                      <button
+                        key={rate}
+                        type="button"
+                        className={`speed-preset-pill ${Math.abs(playbackRate - rate) < 0.01 ? 'active' : ''}`}
+                        onClick={() => handleSelectPlaybackRate(rate)}
+                      >
+                        {rate === 1 ? '1.0' : rate}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1268,10 +1465,21 @@ function WatchPage() {
               </button>
 
               {showSleepMenu && (
-                <div className="sleep-options-dialog" style={{ minWidth: '220px' }}>
-                  <span style={{ fontSize: '11px', color: '#71717a', padding: '4px 8px', fontWeight: 700, letterSpacing: '0.5px' }}>
-                    SLEEP TIMER
-                  </span>
+                <div className="sleep-options-dialog mobile-bottom-sheet" style={{ minWidth: '220px' }}>
+                  <div className="sheet-header-row">
+                    <span className="sheet-title">SLEEP TIMER</span>
+                    <button
+                      type="button"
+                      className="sheet-close-btn"
+                      onClick={() => {
+                        setShowSleepMenu(false);
+                        setShowCustomSleepInput(false);
+                      }}
+                      aria-label="Close sleep timer menu"
+                    >
+                      ✕
+                    </button>
+                  </div>
 
                   {/* Option: Till next video / End of video */}
                   <button 
