@@ -17,7 +17,11 @@ import {
   FaFilePdf,
   FaTrash,
   FaStepBackward,
-  FaStepForward
+  FaStepForward,
+  FaCog,
+  FaExpand,
+  FaCompress,
+  FaRedo
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useApp } from '../context/AppContext';
@@ -139,6 +143,11 @@ function WatchPage() {
   const [isVideoPlaying, setIsVideoPlaying] = useState(true);
   const [showPlaylistQueue, setShowPlaylistQueue] = useState(true);
   const [isQueueShuffled, setIsQueueShuffled] = useState(false);
+  const [showMobileControls, setShowMobileControls] = useState(false);
+  const [showPlayerSettingsSheet, setShowPlayerSettingsSheet] = useState(false);
+  const [playerCurrentTime, setPlayerCurrentTime] = useState(0);
+  const [playerDuration, setPlayerDuration] = useState(0);
+  const mobileControlsTimerRef = useRef(null);
   const playbackRateRef = useRef(1);
   playbackRateRef.current = playbackRate;
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
@@ -593,7 +602,7 @@ function WatchPage() {
             playerVars: {
               autoplay: 1, // Autoplay video immediately
               enablejsapi: 1,
-              controls: 1, // Native YouTube controls bar
+              controls: (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches) ? 0 : 1,
               fs: 1, // Allow fullscreen
               rel: 0,
               modestbranding: 1,
@@ -616,6 +625,8 @@ function WatchPage() {
               },
               onStateChange: (event) => {
                 if (!isMounted) return;
+                if (event.data === 1) setIsVideoPlaying(true);
+                if (event.data === 2 || event.data === 0) setIsVideoPlaying(false);
                 // 0 = YT.PlayerState.ENDED
                 if (event.data === 0) {
                   // Check Loop state
@@ -1016,7 +1027,69 @@ function WatchPage() {
     };
   }, []);
 
-  // Mobile Touch-and-Hold 2x Playback Speed Handlers
+  // Helper to reset auto-hide timer for mobile in-player overlay
+  const scheduleHideMobileControls = () => {
+    if (mobileControlsTimerRef.current) clearTimeout(mobileControlsTimerRef.current);
+    mobileControlsTimerRef.current = setTimeout(() => {
+      setShowMobileControls(false);
+    }, 3500);
+  };
+
+  // Live time sync for mobile custom scrubber bar
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (!playerRef.current || typeof playerRef.current.getCurrentTime !== 'function') return;
+      try {
+        const cur = playerRef.current.getCurrentTime();
+        const dur = playerRef.current.getDuration();
+        if (typeof cur === 'number' && !isNaN(cur)) setPlayerCurrentTime(cur);
+        if (typeof dur === 'number' && !isNaN(dur) && dur > 0) setPlayerDuration(dur);
+      } catch {}
+    }, 500);
+    return () => clearInterval(id);
+  }, [currentVideo.id]);
+
+  // Track fullscreen changes
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const formatTimeLabel = (sec) => {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    return `${m}:${String(r).padStart(2, '0')}`;
+  };
+
+  const handleToggleFullscreen = (e) => {
+    e.stopPropagation();
+    if (!playerWrapperRef.current) return;
+    try {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else if (playerWrapperRef.current.requestFullscreen) {
+        playerWrapperRef.current.requestFullscreen();
+      }
+    } catch {}
+  };
+
+  const handleScrub = (e) => {
+    e.stopPropagation();
+    const val = parseFloat(e.target.value);
+    setPlayerCurrentTime(val);
+    if (playerRef.current && typeof playerRef.current.seekTo === 'function') {
+      try {
+        playerRef.current.seekTo(val, true);
+      } catch {}
+    }
+    if (isVideoPlaying) scheduleHideMobileControls();
+  };
+
+  // Mobile Touch-and-Hold 2x Playback Speed Handlers + Tap to Show/Hide Controls
   const handleTouchStart2x = (e) => {
     if (isScreenLocked || !e.touches || e.touches.length !== 1) return;
     const t = e.touches[0];
@@ -1053,7 +1126,7 @@ function WatchPage() {
     }
   };
 
-  const handleTouchEnd2x = () => {
+  const handleTouchEnd2x = (e) => {
     if (touchHoldTimerRef.current) {
       clearTimeout(touchHoldTimerRef.current);
       touchHoldTimerRef.current = null;
@@ -1062,8 +1135,15 @@ function WatchPage() {
       isTouch2xHeldRef.current = false;
       setIs2xActive(false);
       setPlaybackSpeedSafe(playbackRateRef.current);
+    } else if (touchStartPosRef.current && Date.now() - touchStartPosRef.current.time < 220) {
+      // Quick tap on video surface -> show/hide overlay controls (NEVER pauses/plays!)
+      e.preventDefault();
+      setShowMobileControls((prev) => {
+        const next = !prev;
+        if (next && isVideoPlaying) scheduleHideMobileControls();
+        return next;
+      });
     }
-    // Intentionally do NOT toggle play/pause on video surface tap; only the Play/Pause button controls playback.
     touchStartPosRef.current = null;
   };
 
@@ -1107,7 +1187,7 @@ function WatchPage() {
             />
           )}
 
-          {/* Mobile Touch-and-Hold 2x Speed Zone (Active only on touch screens, leaves bottom/top player controls unobstructed) */}
+          {/* Mobile Touch-and-Hold 2x Speed + Tap-to-Show-Controls Zone (Touchscreens Only) */}
           {!isAsleep && !isScreenLocked && (
             <div
               className="touch-2x-zone"
@@ -1117,6 +1197,117 @@ function WatchPage() {
               onTouchCancel={handleTouchEnd2x}
               aria-hidden="true"
             />
+          )}
+
+          {/* Real YouTube Mobile-Style In-Player Controls Overlay */}
+          {!isAsleep && !isScreenLocked && showMobileControls && (
+            <div
+              className="yt-mobile-overlay"
+              onClick={(e) => {
+                // Tapping empty overlay area hides controls (does NOT pause/play!)
+                if (e.target === e.currentTarget) {
+                  setShowMobileControls(false);
+                }
+              }}
+            >
+              {/* Top Row: Autoplay Toggle & Settings Gear */}
+              <div className="yt-mob-top-row">
+                <button
+                  type="button"
+                  className={`yt-mob-autoplay-pill ${isAutoplayEnabled ? 'on' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleAutoplay();
+                    scheduleHideMobileControls();
+                  }}
+                  title="Toggle autoplay"
+                >
+                  <span className="yt-mob-autoplay-dot">▶</span>
+                </button>
+                <button
+                  type="button"
+                  className="yt-mob-icon-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowPlayerSettingsSheet(true);
+                    setShowMobileControls(false);
+                  }}
+                  aria-label="Video settings"
+                >
+                  <FaCog size={20} />
+                </button>
+              </div>
+
+              {/* Center Row: Prev / Play-Pause / Next INSIDE the video */}
+              <div className="yt-mob-center-row">
+                <button
+                  type="button"
+                  className="yt-mob-center-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playPreviousVideo();
+                    scheduleHideMobileControls();
+                  }}
+                  aria-label="Previous video"
+                >
+                  <FaStepBackward size={22} />
+                </button>
+                <button
+                  type="button"
+                  className="yt-mob-center-btn yt-mob-play-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleTogglePlayPause();
+                    if (!isVideoPlaying) scheduleHideMobileControls();
+                  }}
+                  aria-label={isVideoPlaying ? 'Pause' : 'Play'}
+                >
+                  {isVideoPlaying ? <FaPause size={26} /> : <FaPlay size={26} style={{ marginLeft: '3px' }} />}
+                </button>
+                <button
+                  type="button"
+                  className="yt-mob-center-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playNextVideo();
+                    scheduleHideMobileControls();
+                  }}
+                  aria-label="Next video"
+                >
+                  <FaStepForward size={22} />
+                </button>
+              </div>
+
+              {/* Bottom Row: Timecode + Fullscreen + Red Seek Bar */}
+              <div className="yt-mob-bottom-wrap">
+                <div className="yt-mob-bottom-row">
+                  <span className="yt-mob-time">
+                    {formatTimeLabel(playerCurrentTime)} / {formatTimeLabel(playerDuration)}
+                  </span>
+                  <button
+                    type="button"
+                    className="yt-mob-icon-btn"
+                    onClick={handleToggleFullscreen}
+                    aria-label="Toggle fullscreen"
+                  >
+                    {isFullscreen ? <FaCompress size={18} /> : <FaExpand size={18} />}
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={playerDuration || 100}
+                  step={0.5}
+                  value={Math.min(playerCurrentTime, playerDuration || 100)}
+                  onChange={handleScrub}
+                  className="yt-mob-seek-bar"
+                  style={{
+                    background: `linear-gradient(to right, #ef4444 ${playerDuration ? (playerCurrentTime / playerDuration) * 100 : 0}%, rgba(255,255,255,0.35) ${playerDuration ? (playerCurrentTime / playerDuration) * 100 : 0}%)`
+                  }}
+                  aria-label="Seek video"
+                />
+              </div>
+            </div>
           )}
 
           {/* Spacebar Continuous Press 2x Speed HUD Pill */}
@@ -1170,52 +1361,101 @@ function WatchPage() {
           )}
         </div>
 
-        {/* 1.5 Dedicated Transport Controls: Previous / Play-Pause / Next */}
-        <div className="player-transport-bar">
-          <button
-            type="button"
-            className="transport-btn"
-            onClick={playPreviousVideo}
-            title="Previous video"
-            aria-label="Previous video"
-          >
-            <FaStepBackward size={14} />
-            <span>Prev</span>
-          </button>
-
-          <button
-            type="button"
-            className="transport-btn transport-play-btn"
-            onClick={handleTogglePlayPause}
-            title={isVideoPlaying ? 'Pause' : 'Play'}
-            aria-label={isVideoPlaying ? 'Pause' : 'Play'}
-          >
-            {isVideoPlaying ? <FaPause size={14} /> : <FaPlay size={14} />}
-            <span>{isVideoPlaying ? 'Pause' : 'Play'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="transport-btn"
-            onClick={playNextVideo}
-            title="Next video"
-            aria-label="Next video"
-          >
-            <span>Next</span>
-            <FaStepForward size={14} />
-          </button>
-        </div>
-
-        {/* Mobile Backdrop for Speed & Sleep Bottom Sheets */}
-        {(showSpeedMenu || showSleepMenu) && (
+        {/* Mobile Backdrop for Settings / Speed / Sleep Bottom Sheets */}
+        {(showSpeedMenu || showSleepMenu || showPlayerSettingsSheet) && (
           <div
             className="mobile-sheet-backdrop"
             onClick={() => {
               setShowSpeedMenu(false);
               setShowSleepMenu(false);
+              setShowPlayerSettingsSheet(false);
               setShowCustomSleepInput(false);
             }}
           />
+        )}
+
+        {/* YouTube-Style Mobile Player Settings Bottom Sheet (Scrollable & Never Clipped) */}
+        {showPlayerSettingsSheet && (
+          <div className="sleep-options-dialog mobile-bottom-sheet yt-settings-sheet">
+            <div className="sheet-drag-handle" />
+            <div className="sheet-header-row">
+              <span className="sheet-title">VIDEO SETTINGS</span>
+              <button
+                type="button"
+                className="sheet-close-btn"
+                onClick={() => setShowPlayerSettingsSheet(false)}
+                aria-label="Close settings"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="sheet-scroll-list">
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={() => {
+                  setShowPlayerSettingsSheet(false);
+                  setShowSpeedMenu(true);
+                }}
+              >
+                <span><MdSpeed size={18} style={{ marginRight: '10px', verticalAlign: 'middle' }} />Playback speed</span>
+                <span style={{ color: '#a1a1aa' }}>{playbackRate === 1 ? 'Normal' : `${playbackRate}x`} &gt;</span>
+              </button>
+
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={() => {
+                  setShowPlayerSettingsSheet(false);
+                  setShowSleepMenu(true);
+                }}
+              >
+                <span><FaMoon size={16} style={{ marginRight: '10px', verticalAlign: 'middle' }} />Sleep timer</span>
+                <span style={{ color: '#a1a1aa' }}>
+                  {sleepMode === 'end_of_video' ? 'End of video' : sleepRemaining !== null ? formatRemainingSeconds(sleepRemaining) : 'Off'} &gt;
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={() => {
+                  setIsLooping((prev) => {
+                    const next = !prev;
+                    toast.info(next ? 'Loop enabled 🔂' : 'Loop disabled');
+                    return next;
+                  });
+                }}
+              >
+                <span><FaRedo size={15} style={{ marginRight: '10px', verticalAlign: 'middle' }} />Loop video</span>
+                <span style={{ color: isLooping ? '#38bdf8' : '#a1a1aa' }}>{isLooping ? 'On' : 'Off'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={() => {
+                  setShowPlayerSettingsSheet(false);
+                  handleLockScreen();
+                }}
+              >
+                <span><FaLock size={15} style={{ marginRight: '10px', verticalAlign: 'middle' }} />Lock screen</span>
+                <span style={{ color: '#a1a1aa' }}>&gt;</span>
+              </button>
+
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={() => {
+                  setShowPlayerSettingsSheet(false);
+                  handleActivateMiniplayer();
+                }}
+              >
+                <span><MdPictureInPictureAlt size={17} style={{ marginRight: '10px', verticalAlign: 'middle' }} />Miniplayer</span>
+                <span style={{ color: '#a1a1aa' }}>&gt;</span>
+              </button>
+            </div>
+          </div>
         )}
 
         {/* 1.75 YouTube-style Playlist / Mix Queue Panel (When watching a Mix/Playlist video) */}
