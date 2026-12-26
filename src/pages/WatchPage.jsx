@@ -152,6 +152,12 @@ function WatchPage() {
   const pinchStartDistRef = useRef(null);
   const pinchStartZoomRef = useRef(1);
   const zoomHudTimerRef = useRef(null);
+  const [doubleTapSeekHud, setDoubleTapSeekHud] = useState(null);
+  const lastTapRef = useRef({ time: 0, side: null });
+  const singleTapTimerRef = useRef(null);
+  const doubleTapHudTimerRef = useRef(null);
+  const selectedQualityRef = useRef('auto');
+  selectedQualityRef.current = selectedQuality;
   const QUALITY_OPTIONS = [
     { key: 'auto', label: 'Auto (recommended)' },
     { key: 'hd1080', label: '1080p HD' },
@@ -579,10 +585,14 @@ function WatchPage() {
         }
         currentLoadedIdRef.current = currentVideo.youtubeId;
         try {
-          playerRef.current.loadVideoById({
+          const loadOpts = {
             videoId: currentVideo.youtubeId,
             startSeconds: seekTime !== null ? seekTime : (resumeTime || 0)
-          });
+          };
+          if (selectedQualityRef.current && selectedQualityRef.current !== 'auto') {
+            loadOpts.suggestedQuality = selectedQualityRef.current;
+          }
+          playerRef.current.loadVideoById(loadOpts);
           return;
         } catch (err) {
           console.warn('loadVideoById failed, falling back to full mount:', err);
@@ -1099,13 +1109,30 @@ function WatchPage() {
 
   const handleSelectQuality = (qKey) => {
     setSelectedQuality(qKey);
-    if (playerRef.current && typeof playerRef.current.setPlaybackQuality === 'function') {
+    const ytQ = qKey === 'auto' ? 'default' : qKey;
+    const label = QUALITY_OPTIONS.find((o) => o.key === qKey)?.label || qKey;
+    if (playerRef.current) {
       try {
-        playerRef.current.setPlaybackQuality(qKey === 'auto' ? 'default' : qKey);
+        if (typeof playerRef.current.setPlaybackQuality === 'function') {
+          playerRef.current.setPlaybackQuality(ytQ);
+        }
+        if (typeof playerRef.current.setPlaybackQualityRange === 'function') {
+          playerRef.current.setPlaybackQualityRange(ytQ, ytQ);
+        }
+        // Reload at current timestamp with suggestedQuality (strongest hint YouTube IFrame API supports)
+        if (typeof playerRef.current.loadVideoById === 'function' && currentVideo?.youtubeId) {
+          const cur = typeof playerRef.current.getCurrentTime === 'function'
+            ? (playerRef.current.getCurrentTime() || 0)
+            : 0;
+          playerRef.current.loadVideoById({
+            videoId: currentVideo.youtubeId,
+            startSeconds: cur,
+            suggestedQuality: ytQ
+          });
+        }
       } catch {}
     }
-    const label = QUALITY_OPTIONS.find((o) => o.key === qKey)?.label || qKey;
-    toast.info(`Quality set to ${label}`);
+    toast.info(`Requested quality: ${label}`);
   };
 
   const handleToggleFullscreen = async (e) => {
@@ -1219,13 +1246,54 @@ function WatchPage() {
       setIs2xActive(false);
       setPlaybackSpeedSafe(playbackRateRef.current);
     } else if (touchStartPosRef.current && Date.now() - touchStartPosRef.current.time < 220) {
-      // Quick tap on video surface -> show/hide overlay controls (NEVER pauses/plays!)
+      // Detect double-tap on left (rewind 10s) or right (forward 10s) side
       e.preventDefault();
-      setShowMobileControls((prev) => {
-        const next = !prev;
-        if (next && isVideoPlaying) scheduleHideMobileControls();
-        return next;
-      });
+      const tapX = touchStartPosRef.current.x;
+      const now = Date.now();
+      const rect = playerWrapperRef.current?.getBoundingClientRect();
+      let side = 'center';
+      if (rect && rect.width > 0) {
+        const rel = (tapX - rect.left) / rect.width;
+        if (rel < 0.42) side = 'left';
+        else if (rel > 0.58) side = 'right';
+      }
+
+      if (side !== 'center' && lastTapRef.current.side === side && now - lastTapRef.current.time < 300) {
+        // Double tap confirmed -> seek -10s or +10s!
+        if (singleTapTimerRef.current) {
+          clearTimeout(singleTapTimerRef.current);
+          singleTapTimerRef.current = null;
+        }
+        const delta = side === 'right' ? 10 : -10;
+        if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function' && typeof playerRef.current.seekTo === 'function') {
+          try {
+            const cur = playerRef.current.getCurrentTime() || 0;
+            const dur = (typeof playerRef.current.getDuration === 'function' && playerRef.current.getDuration()) || Infinity;
+            const target = Math.max(0, Math.min(dur, cur + delta));
+            playerRef.current.seekTo(target, true);
+            setPlayerCurrentTime(target);
+          } catch {}
+        }
+        setDoubleTapSeekHud((prev) => ({
+          side,
+          seconds: prev && prev.side === side ? prev.seconds + 10 : 10
+        }));
+        if (doubleTapHudTimerRef.current) clearTimeout(doubleTapHudTimerRef.current);
+        doubleTapHudTimerRef.current = setTimeout(() => setDoubleTapSeekHud(null), 700);
+        lastTapRef.current = { time: now, side };
+      } else {
+        // Wait briefly to see if a second tap arrives; otherwise toggle controls overlay (NEVER pauses/plays!)
+        lastTapRef.current = { time: now, side };
+        if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = setTimeout(() => {
+          setShowMobileControls((prev) => {
+            const next = !prev;
+            if (next && isVideoPlaying) scheduleHideMobileControls();
+            return next;
+          });
+          singleTapTimerRef.current = null;
+        }, 230);
+      }
     }
     touchStartPosRef.current = null;
   };
@@ -1280,6 +1348,14 @@ function WatchPage() {
           {isFullscreen && showZoomHud && (
             <div className="zoom-hud-badge" aria-live="polite">
               <span>{pinchZoom > 1 ? `Zoom ${pinchZoom.toFixed(1)}x` : 'Original (1.0x)'}</span>
+            </div>
+          )}
+
+          {/* Double-Tap Left/Right 10s Seek Ripple HUD */}
+          {doubleTapSeekHud && (
+            <div className={`double-tap-ripple ${doubleTapSeekHud.side}`} aria-live="polite">
+              <span className="dt-arrows">{doubleTapSeekHud.side === 'left' ? '«' : '»'}</span>
+              <span className="dt-label">{doubleTapSeekHud.seconds} seconds</span>
             </div>
           )}
 
@@ -1497,6 +1573,9 @@ function WatchPage() {
                   {selectedQuality === opt.key && <span style={{ color: '#38bdf8', fontWeight: 700 }}>✓</span>}
                 </button>
               ))}
+              <p style={{ fontSize: '11px', color: '#a1a1aa', padding: '10px 10px 2px', margin: 0, lineHeight: 1.4 }}>
+                Note: YouTube&apos;s embedded player treats quality as a preference and may still auto-adjust resolution based on network speed and screen size.
+              </p>
             </div>
           </div>
         )}
