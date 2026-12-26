@@ -16,6 +16,8 @@ function Playlists() {
   const likedVideos = videos.filter((v) => likedVideoIds.includes(v.id));
   const cnVideos = videos.filter((v) => v.playlistId === 'PLxCzCOWd7aiGFBD2-2joCpWOLUrDLvVV_');
   const bollywoodMixVideos = videos.filter((v) => v.playlistId === 'RDCu3QpWEfqgg');
+  const vailiyaanMixVideos = videos.filter((v) => v.playlistId === 'RDO1RAUOLTzBc');
+  const classicsMixVideos = videos.filter((v) => v.playlistId === 'RDxKx_80QM2LU');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -199,6 +201,74 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Desi & Punjabi Bangers Mix Card (RDO1RAUOLTzBc) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'vailiyaan-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('vailiyaan-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/O1RAUOLTzBc/hqdefault.jpg" 
+              alt="Mix - Vailiyaan de Sardaar" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🔥 Mix</span>
+              <span>{vailiyaanMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Vailiyaan de Sardaar</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">MarvelMusicVEVO &amp; More • Hindi &amp; Punjabi Bangers</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_rd1_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({vailiyaanMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* 90s-2000s Bollywood Classics Mix Card (RDxKx_80QM2LU) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'classics-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('classics-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/xKx_80QM2LU/hqdefault.jpg" 
+              alt="Mix - Sab Kuchh Bhula Diya" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🎶 Mix</span>
+              <span>{classicsMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Sab Kuchh Bhula Diya</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series Classics • 90s &amp; 2000s Evergreen Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_rd2_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({classicsMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -217,6 +287,22 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>Mix - Tenu Leke ({bollywoodMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'vailiyaan-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('vailiyaan-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Vailiyaan Mix ({vailiyaanMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'classics-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('classics-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>90s Classics ({classicsMixVideos.length})</span>
         </button>
 
         <button 
@@ -301,6 +387,64 @@ function Playlists() {
         </div>
       )}
 
+      {/* 3c. Vailiyaan Mix Playlist Header Banner (When Active) */}
+      {activeTab === 'vailiyaan-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/O1RAUOLTzBc/hqdefault.jpg" 
+              alt="Mix - Vailiyaan de Sardaar" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Music Mix • {vailiyaanMixVideos.length} Songs</div>
+              <h3>Mix - Vailiyaan de Sardaar (Desi &amp; Punjabi Bangers)</h3>
+              <p className="playlist-detail-banner-channel">
+                MarvelMusicVEVO, T-Series, Karan Aujla, KR$NA &amp; More
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Vailiyaan de Sardaar, Vaari Jaavan, Dhurandhar Title Track, Boom Shaka, Arjan Vailly, Millionaire, Cheques, Brown Rang, Powerhouse, Winning Speech, Wavy, and Russian Bandana.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_rd1_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Vailiyaan de Sardaar)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3d. 90s-2000s Classics Playlist Header Banner (When Active) */}
+      {activeTab === 'classics-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/xKx_80QM2LU/hqdefault.jpg" 
+              alt="Mix - Sab Kuchh Bhula Diya" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Music Mix • {classicsMixVideos.length} Classics</div>
+              <h3>Mix - Sab Kuchh Bhula Diya (90s-2000s Classics)</h3>
+              <p className="playlist-detail-banner-channel">
+                T-Series Bollywood Classics (@tseriesoldisgold) • Evergreen Romantic &amp; Sad Hits
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Sab Kuchh Bhula Diya, Zara Dekh Mera Deewanapan, O Sahiba, Main Ishq Uska, Dil Mera Tod Diya, Na Kajre Ki Dhar, Zaroori Tha, Chaha Hai Tujhko, Oodhni, and Jo Bhi Kasmein.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_rd2_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Sab Kuchh Bhula Diya)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
       <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
@@ -312,6 +456,18 @@ function Playlists() {
 
           {activeTab === 'bollywood-mix' && (
             bollywoodMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'vailiyaan-mix' && (
+            vailiyaanMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'classics-mix' && (
+            classicsMixVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
             ))
           )}
@@ -329,7 +485,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...bollywoodMixVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
