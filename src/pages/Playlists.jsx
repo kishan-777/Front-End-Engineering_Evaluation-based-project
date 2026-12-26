@@ -15,6 +15,7 @@ function Playlists() {
   const watchLaterVideos = videos.filter((v) => watchLaterIds.includes(v.id));
   const likedVideos = videos.filter((v) => likedVideoIds.includes(v.id));
   const cnVideos = videos.filter((v) => v.playlistId === 'PLxCzCOWd7aiGFBD2-2joCpWOLUrDLvVV_');
+  const bollywoodMixVideos = videos.filter((v) => v.playlistId === 'RDCu3QpWEfqgg');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -164,6 +165,40 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Bollywood Hits Song Mix Card (RDCu3QpWEfqgg) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'bollywood-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('bollywood-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/Cu3QpWEfqgg/hqdefault.jpg" 
+              alt="Mix - Tenu Leke (Bollywood Hits)" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🎵 Mix</span>
+              <span>{bollywoodMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Tenu Leke (Bollywood Hits)</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series • Salman Khan, SRK, Katrina, Ranbir Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_mix_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({bollywoodMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -174,6 +209,14 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>Computer Networks ({cnVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'bollywood-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('bollywood-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Mix - Tenu Leke ({bollywoodMixVideos.length})</span>
         </button>
 
         <button 
@@ -229,11 +272,46 @@ function Playlists() {
         </div>
       )}
 
+      {/* 3b. Bollywood Mix Playlist Header Banner (When Active) */}
+      {activeTab === 'bollywood-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/Cu3QpWEfqgg/hqdefault.jpg" 
+              alt="Mix - Tenu Leke (Bollywood Hits)" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Music Mix • {bollywoodMixVideos.length} Songs</div>
+              <h3>Mix - Tenu Leke (Bollywood Hits)</h3>
+              <p className="playlist-detail-banner-channel">
+                T-Series (@tseries) • Non-Stop Bollywood Dance &amp; Romance Mix
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Tenu Leke, Salaam-E-Ishq, Chunnari Chunnari, Yeh Ladka Hai Allah, Soni De Nakhre, Gallan Goodiyaan, Radha, Maahi Ve, Chammak Challo, Ghagra, Kajra Re, Chittiyaan Kalaiyaan, Afghan Jalebi, Dilliwaali Girlfriend, Mauja Hi Mauja, and Nachde Ne Saare.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_mix_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Tenu Leke)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
       <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
           {activeTab === 'cn' && (
             cnVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'bollywood-mix' && (
+            bollywoodMixVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
             ))
           )}
@@ -251,7 +329,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
