@@ -18,6 +18,7 @@ function Playlists() {
   const bollywoodMixVideos = videos.filter((v) => v.playlistId === 'RDCu3QpWEfqgg');
   const vailiyaanMixVideos = videos.filter((v) => v.playlistId === 'RDO1RAUOLTzBc');
   const classicsMixVideos = videos.filter((v) => v.playlistId === 'RDxKx_80QM2LU');
+  const ramayanaMixVideos = videos.filter((v) => v.playlistId === 'RDtVhuiXwSpJM');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -269,6 +270,40 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Ramayana Devotional Mix Card (RDtVhuiXwSpJM) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'ramayana-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('ramayana-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/tVhuiXwSpJM/hqdefault.jpg" 
+              alt="Mix - Ramayana: Jai Jai Ram" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🙏 Mix</span>
+              <span>{ramayanaMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Ramayana: Jai Jai Ram</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series &amp; More • Devotional &amp; Bhakti Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_ram_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({ramayanaMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -303,6 +338,14 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>90s Classics ({classicsMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'ramayana-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('ramayana-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Ramayana Mix ({ramayanaMixVideos.length})</span>
         </button>
 
         <button 
@@ -445,6 +488,35 @@ function Playlists() {
         </div>
       )}
 
+      {/* 3e. Ramayana Devotional Mix Header Banner (When Active) */}
+      {activeTab === 'ramayana-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/tVhuiXwSpJM/hqdefault.jpg" 
+              alt="Mix - Ramayana: Jai Jai Ram" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Devotional Mix • {ramayanaMixVideos.length} Tracks</div>
+              <h3>Mix - Ramayana: Jai Jai Ram (Devotional Hits)</h3>
+              <p className="playlist-detail-banner-channel">
+                T-Series &amp; More • A.R. Rahman, Arijit Singh, Shreya Ghoshal &amp; Bhakti Classics
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Ramayana: Jai Jai Ram, Mangal Rang, Shree Hanuman Chalisa, Om Namo Bhagavate Vasudevaya, Ram Siya Ram, Narayan Mil Jayega, Namo Namo, Soja Zara, Ravana Tandav, and more.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_ram_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Jai Jai Ram)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
       <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
@@ -472,6 +544,12 @@ function Playlists() {
             ))
           )}
 
+          {activeTab === 'ramayana-mix' && (
+            ramayanaMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
           {activeTab === 'watch-later' && (
             watchLaterVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
@@ -485,7 +563,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
