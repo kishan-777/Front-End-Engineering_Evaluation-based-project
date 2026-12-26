@@ -158,6 +158,9 @@ function WatchPage() {
   const doubleTapHudTimerRef = useRef(null);
   const selectedQualityRef = useRef('auto');
   selectedQualityRef.current = selectedQuality;
+  const [captionsEnabled, setCaptionsEnabled] = useState(false);
+  const captionsEnabledRef = useRef(false);
+  captionsEnabledRef.current = captionsEnabled;
   const QUALITY_OPTIONS = [
     { key: 'auto', label: 'Auto (recommended)' },
     { key: 'hd1080', label: '1080p HD' },
@@ -1107,6 +1110,32 @@ function WatchPage() {
     return `${m}:${String(r).padStart(2, '0')}`;
   };
 
+  const handleToggleCaptions = (e) => {
+    if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    const next = !captionsEnabled;
+    setCaptionsEnabled(next);
+    if (playerRef.current) {
+      try {
+        if (next) {
+          if (typeof playerRef.current.loadModule === 'function') {
+            playerRef.current.loadModule('captions');
+          }
+          if (typeof playerRef.current.setOption === 'function') {
+            playerRef.current.setOption('captions', 'track', { languageCode: 'en' });
+          }
+        } else {
+          if (typeof playerRef.current.unloadModule === 'function') {
+            playerRef.current.unloadModule('captions');
+          }
+          if (typeof playerRef.current.setOption === 'function') {
+            playerRef.current.setOption('captions', 'track', {});
+          }
+        }
+      } catch {}
+    }
+    toast.info(next ? 'Captions (CC) turned on' : 'Captions (CC) turned off');
+  };
+
   const handleSelectQuality = (qKey) => {
     setSelectedQuality(qKey);
     const ytQ = qKey === 'auto' ? 'default' : qKey;
@@ -1382,7 +1411,7 @@ function WatchPage() {
                 }
               }}
             >
-              {/* Top Row: Autoplay Toggle & Settings Gear */}
+              {/* Top Row: Autoplay Toggle, Captions (CC) & Settings Gear */}
               <div className="yt-mob-top-row">
                 <button
                   type="button"
@@ -1395,6 +1424,18 @@ function WatchPage() {
                   title="Toggle autoplay"
                 >
                   <span className="yt-mob-autoplay-dot">▶</span>
+                </button>
+                <button
+                  type="button"
+                  className={`yt-mob-cc-btn ${captionsEnabled ? 'active' : ''}`}
+                  onClick={(e) => {
+                    handleToggleCaptions(e);
+                    scheduleHideMobileControls();
+                  }}
+                  title="Toggle captions (CC)"
+                  aria-label="Toggle captions"
+                >
+                  CC
                 </button>
                 <button
                   type="button"
@@ -1620,6 +1661,17 @@ function WatchPage() {
               >
                 <span><MdSpeed size={18} style={{ marginRight: '10px', verticalAlign: 'middle' }} />Playback speed</span>
                 <span style={{ color: '#a1a1aa' }}>{playbackRate === 1 ? 'Normal' : `${playbackRate}x`} &gt;</span>
+              </button>
+
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={handleToggleCaptions}
+              >
+                <span><span className="yt-cc-inline-badge">CC</span>Captions</span>
+                <span style={{ color: captionsEnabled ? '#38bdf8' : '#a1a1aa' }}>
+                  {captionsEnabled ? 'On' : 'Off'}
+                </span>
               </button>
 
               <button

@@ -6592,6 +6592,39 @@ a {
   color: #0284c7;
 }
 
+.yt-mob-cc-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.25;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.yt-mob-cc-btn.active {
+  background: #ffffff;
+  color: #09090b;
+  border-color: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+}
+
+.yt-cc-inline-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  padding: 1px 4px;
+  margin-right: 10px;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
 .yt-mob-icon-btn {
   background: transparent;
   border: none;
