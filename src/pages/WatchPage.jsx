@@ -147,6 +147,11 @@ function WatchPage() {
   const [showPlayerSettingsSheet, setShowPlayerSettingsSheet] = useState(false);
   const [showQualitySheet, setShowQualitySheet] = useState(false);
   const [selectedQuality, setSelectedQuality] = useState('auto');
+  const [pinchZoom, setPinchZoom] = useState(1);
+  const [showZoomHud, setShowZoomHud] = useState(false);
+  const pinchStartDistRef = useRef(null);
+  const pinchStartZoomRef = useRef(1);
+  const zoomHudTimerRef = useRef(null);
   const QUALITY_OPTIONS = [
     { key: 'auto', label: 'Auto (recommended)' },
     { key: 'hd1080', label: '1080p HD' },
@@ -1063,12 +1068,25 @@ function WatchPage() {
     return () => clearInterval(id);
   }, [currentVideo.id]);
 
-  // Track fullscreen changes
+  // Track fullscreen changes & reset pinch zoom on exit
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    const onFsChange = () => {
+      const fs = !!document.fullscreenElement;
+      setIsFullscreen(fs);
+      if (!fs) {
+        setPinchZoom(1);
+        setShowZoomHud(false);
+      }
+    };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  // Reset pinch zoom when video changes
+  useEffect(() => {
+    setPinchZoom(1);
+    setShowZoomHud(false);
+  }, [currentVideo.id]);
 
   const formatTimeLabel = (sec) => {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -1120,9 +1138,25 @@ function WatchPage() {
     if (isVideoPlaying) scheduleHideMobileControls();
   };
 
-  // Mobile Touch-and-Hold 2x Playback Speed Handlers + Tap to Show/Hide Controls
+  // Mobile Touch-and-Hold 2x Playback Speed + Two-Finger Pinch-to-Zoom (1.0x–2.0x in fullscreen)
+  const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
   const handleTouchStart2x = (e) => {
-    if (isScreenLocked || !e.touches || e.touches.length !== 1) return;
+    if (isScreenLocked || !e.touches) return;
+    // Two-finger pinch-to-zoom in fullscreen
+    if (e.touches.length === 2 && isFullscreen) {
+      if (touchHoldTimerRef.current) {
+        clearTimeout(touchHoldTimerRef.current);
+        touchHoldTimerRef.current = null;
+      }
+      touchStartPosRef.current = null;
+      pinchStartDistRef.current = getTouchDist(e.touches[0], e.touches[1]);
+      pinchStartZoomRef.current = pinchZoom;
+      setShowZoomHud(true);
+      if (zoomHudTimerRef.current) clearTimeout(zoomHudTimerRef.current);
+      return;
+    }
+    if (e.touches.length !== 1) return;
     const t = e.touches[0];
     touchStartPosRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
     isTouch2xHeldRef.current = false;
@@ -1143,7 +1177,19 @@ function WatchPage() {
   };
 
   const handleTouchMove2x = (e) => {
-    if (!touchStartPosRef.current || !e.touches || e.touches.length !== 1) return;
+    if (!e.touches) return;
+    // Active two-finger pinch zoom (1.0x -> 2.0x smoothly in 0.1x precision)
+    if (e.touches.length === 2 && isFullscreen && pinchStartDistRef.current) {
+      const dist = getTouchDist(e.touches[0], e.touches[1]);
+      const ratio = dist / pinchStartDistRef.current;
+      const rawZoom = pinchStartZoomRef.current * ratio;
+      const clamped = Math.max(1, Math.min(2, Math.round(rawZoom * 10) / 10));
+      setPinchZoom(clamped);
+      setShowZoomHud(true);
+      if (zoomHudTimerRef.current) clearTimeout(zoomHudTimerRef.current);
+      return;
+    }
+    if (!touchStartPosRef.current || e.touches.length !== 1) return;
     const t = e.touches[0];
     const dx = Math.abs(t.clientX - touchStartPosRef.current.x);
     const dy = Math.abs(t.clientY - touchStartPosRef.current.y);
@@ -1158,6 +1204,12 @@ function WatchPage() {
   };
 
   const handleTouchEnd2x = (e) => {
+    if (pinchStartDistRef.current !== null && (!e.touches || e.touches.length < 2)) {
+      pinchStartDistRef.current = null;
+      if (zoomHudTimerRef.current) clearTimeout(zoomHudTimerRef.current);
+      zoomHudTimerRef.current = setTimeout(() => setShowZoomHud(false), 1100);
+      return;
+    }
     if (touchHoldTimerRef.current) {
       clearTimeout(touchHoldTimerRef.current);
       touchHoldTimerRef.current = null;
@@ -1215,7 +1267,20 @@ function WatchPage() {
               ref={playerContainerRef}
               className="embedded-video-frame"
               id="yt-player-container"
+              style={isFullscreen && pinchZoom > 1 ? {
+                transform: `scale(${pinchZoom})`,
+                transformOrigin: 'center center',
+                transition: pinchStartDistRef.current ? 'none' : 'transform 0.15s ease-out',
+                willChange: 'transform'
+              } : undefined}
             />
+          )}
+
+          {/* Pinch-to-Zoom Live Indicator HUD (Fullscreen Only) */}
+          {isFullscreen && showZoomHud && (
+            <div className="zoom-hud-badge" aria-live="polite">
+              <span>{pinchZoom > 1 ? `Zoom ${pinchZoom.toFixed(1)}x` : 'Original (1.0x)'}</span>
+            </div>
           )}
 
           {/* Mobile Touch-and-Hold 2x Speed + Tap-to-Show-Controls Zone (Touchscreens Only) */}
@@ -1390,9 +1455,8 @@ function WatchPage() {
               </button>
             </>
           )}
-        </div>
 
-        {/* Mobile Backdrop for Settings / Quality / Speed / Sleep Bottom Sheets */}
+        {/* Mobile Backdrop for Settings / Quality / Speed / Sleep Bottom Sheets (kept INSIDE playerWrapperRef so they render ON TOP in fullscreen!) */}
         {(showSpeedMenu || showSleepMenu || showPlayerSettingsSheet || showQualitySheet) && (
           <div
             className="mobile-sheet-backdrop"
@@ -1534,6 +1598,63 @@ function WatchPage() {
             </div>
           </div>
         )}
+
+        {/* Fullscreen-compatible Playback Speed Sheet */}
+        {isFullscreen && showSpeedMenu && (
+          <div className="sleep-options-dialog mobile-bottom-sheet speed-slider-sheet" style={{ zIndex: 10001 }}>
+            <div className="sheet-drag-handle" />
+            <div className="sheet-header-row">
+              <span className="sheet-title">PLAYBACK SPEED</span>
+              <button
+                type="button"
+                className="sheet-close-btn"
+                onClick={() => setShowSpeedMenu(false)}
+                aria-label="Close playback speed menu"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="speed-readout-value">{playbackRate.toFixed(2)}x</div>
+            <div className="speed-slider-row">
+              <button
+                type="button"
+                className="speed-step-btn"
+                onClick={() => handleSelectPlaybackRate(Math.max(0.25, Number((playbackRate - 0.25).toFixed(2))))}
+              >
+                −
+              </button>
+              <input
+                type="range"
+                min="0.25"
+                max="2"
+                step="0.05"
+                value={playbackRate}
+                onChange={(e) => handleSelectPlaybackRate(parseFloat(e.target.value))}
+                className="speed-range-input"
+              />
+              <button
+                type="button"
+                className="speed-step-btn"
+                onClick={() => handleSelectPlaybackRate(Math.min(2, Number((playbackRate + 0.25).toFixed(2))))}
+              >
+                +
+              </button>
+            </div>
+            <div className="speed-preset-pills">
+              {[0.5, 1, 1.25, 1.5, 1.75, 2].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  className={`speed-preset-pill ${Math.abs(playbackRate - rate) < 0.01 ? 'active' : ''}`}
+                  onClick={() => handleSelectPlaybackRate(rate)}
+                >
+                  {rate === 1 ? '1.0' : rate}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        </div>
 
         {/* 1.75 YouTube-style Playlist / Mix Queue Panel (When watching a Mix/Playlist video) */}
         {currentVideo.playlistId && (() => {
