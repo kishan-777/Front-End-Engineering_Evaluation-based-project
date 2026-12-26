@@ -37,8 +37,8 @@ function Playlists() {
         {/* Computer Networks Course Playlist Card */}
         <div 
           className={`playlist-box-card ${activeTab === 'cn' ? 'active' : ''}`}
-          onClick={() => setActiveTab('cn')}
-          title="Click to view all 106 lectures below"
+          onClick={() => navigate('/watch/v_cn_1')}
+          title="Click to play Computer Networks playlist"
         >
           <div className="playlist-thumb-box">
             <img 
@@ -177,7 +177,7 @@ function Playlists() {
         {/* Bollywood Hits Song Mix Card (RDCu3QpWEfqgg) */}
         <div 
           className={`playlist-box-card ${activeTab === 'bollywood-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('bollywood-mix')}
+          onClick={() => navigate('/watch/v_mix_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -211,7 +211,7 @@ function Playlists() {
         {/* Desi & Punjabi Bangers Mix Card (RDO1RAUOLTzBc) */}
         <div 
           className={`playlist-box-card ${activeTab === 'vailiyaan-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('vailiyaan-mix')}
+          onClick={() => navigate('/watch/v_rd1_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -245,7 +245,7 @@ function Playlists() {
         {/* 90s-2000s Bollywood Classics Mix Card (RDxKx_80QM2LU) */}
         <div 
           className={`playlist-box-card ${activeTab === 'classics-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('classics-mix')}
+          onClick={() => navigate('/watch/v_rd2_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -279,7 +279,7 @@ function Playlists() {
         {/* Ramayana Devotional Mix Card (RDtVhuiXwSpJM) */}
         <div 
           className={`playlist-box-card ${activeTab === 'ramayana-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('ramayana-mix')}
+          onClick={() => navigate('/watch/v_ram_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -313,7 +313,7 @@ function Playlists() {
         {/* Manwa Na Maane Soulful Mix Card (RDQWngKmoRrMY) */}
         <div 
           className={`playlist-box-card ${activeTab === 'manwa-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('manwa-mix')}
+          onClick={() => navigate('/watch/v_pl4_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -347,7 +347,7 @@ function Playlists() {
         {/* Saj Ke Sawar Ke Bhojpuri Mix Card (RDy3Jc2kxaqdw) */}
         <div 
           className={`playlist-box-card ${activeTab === 'saj-ke-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('saj-ke-mix')}
+          onClick={() => navigate('/watch/v_pl5_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -381,7 +381,7 @@ function Playlists() {
         {/* Kaari Kaari Party & Bhojpuri Mix Card (RD7it4086bd0g) */}
         <div 
           className={`playlist-box-card ${activeTab === 'kaari-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('kaari-mix')}
+          onClick={() => navigate('/watch/v_pl6_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -415,7 +415,7 @@ function Playlists() {
         {/* Rock Tha Party Dance Anthems Mix Card (RDgwqenR0crHo) */}
         <div 
           className={`playlist-box-card ${activeTab === 'rock-party-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('rock-party-mix')}
+          onClick={() => navigate('/watch/v_pl7_1')}
         >
           <div className="playlist-thumb-box">
             <img 
@@ -449,7 +449,7 @@ function Playlists() {
         {/* Daddy Cool (KING & SRK Hits) Mix Card (RD2pIRdpQhvpU) */}
         <div 
           className={`playlist-box-card ${activeTab === 'daddy-cool-mix' ? 'active-card' : ''}`}
-          onClick={() => setActiveTab('daddy-cool-mix')}
+          onClick={() => navigate('/watch/v_pl8_1')}
         >
           <div className="playlist-thumb-box">
             <img 
