@@ -22,6 +22,7 @@ function Playlists() {
   const manwaMixVideos = videos.filter((v) => v.playlistId === 'RDQWngKmoRrMY');
   const sajKeMixVideos = videos.filter((v) => v.playlistId === 'RDy3Jc2kxaqdw');
   const kaariMixVideos = videos.filter((v) => v.playlistId === 'RD7it4086bd0g');
+  const rockPartyMixVideos = videos.filter((v) => v.playlistId === 'RDgwqenR0crHo');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -409,6 +410,40 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Rock Tha Party Dance Anthems Mix Card (RDgwqenR0crHo) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'rock-party-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('rock-party-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/gwqenR0crHo/hqdefault.jpg" 
+              alt="Mix - Rock Tha Party" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>⚡ Mix</span>
+              <span>{rockPartyMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Rock Tha Party</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series &amp; More • Bollywood Dance Anthems</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl7_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({rockPartyMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -475,6 +510,14 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>Kaari Kaari ({kaariMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'rock-party-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('rock-party-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Rock Tha Party ({rockPartyMixVideos.length})</span>
         </button>
 
         <button 
@@ -733,6 +776,35 @@ function Playlists() {
         </div>
       )}
 
+      {/* 3i. Rock Tha Party Mix Header Banner */}
+      {activeTab === 'rock-party-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/gwqenR0crHo/hqdefault.jpg" 
+              alt="Mix - Rock Tha Party" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Dance Mix • {rockPartyMixVideos.length} Anthems</div>
+              <h3>Mix - Rock Tha Party (Bollywood Dance Anthems)</h3>
+              <p className="playlist-detail-banner-channel">
+                T-Series, Zee Music, YRF, Saregama &amp; More • Non-Stop Party Hits
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Rock Tha Party, Bang Bang, Tauba Tauba, Dhan Te Nan, Nashe Si Chadh Gayi, Kamariya, and more dance-floor anthems.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_pl7_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Rock Tha Party)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
       <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
@@ -784,6 +856,12 @@ function Playlists() {
             ))
           )}
 
+          {activeTab === 'rock-party-mix' && (
+            rockPartyMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
           {activeTab === 'watch-later' && (
             watchLaterVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
@@ -797,7 +875,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...rockPartyMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
