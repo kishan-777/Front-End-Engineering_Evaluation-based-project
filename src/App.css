@@ -6582,11 +6582,14 @@ a {
 }
 
 .yt-mob-autoplay-pill.on {
-  background: rgba(255, 255, 255, 0.72);
+  background: #0284c7;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
 }
 
 .yt-mob-autoplay-pill.on .yt-mob-autoplay-dot {
   transform: translateX(20px);
+  background: #ffffff;
+  color: #0284c7;
 }
 
 .yt-mob-icon-btn {

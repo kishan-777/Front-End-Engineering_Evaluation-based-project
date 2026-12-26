@@ -145,6 +145,17 @@ function WatchPage() {
   const [isQueueShuffled, setIsQueueShuffled] = useState(false);
   const [showMobileControls, setShowMobileControls] = useState(false);
   const [showPlayerSettingsSheet, setShowPlayerSettingsSheet] = useState(false);
+  const [showQualitySheet, setShowQualitySheet] = useState(false);
+  const [selectedQuality, setSelectedQuality] = useState('auto');
+  const QUALITY_OPTIONS = [
+    { key: 'auto', label: 'Auto (recommended)' },
+    { key: 'hd1080', label: '1080p HD' },
+    { key: 'hd720', label: '720p HD' },
+    { key: 'large', label: '480p' },
+    { key: 'medium', label: '360p' },
+    { key: 'small', label: '240p' },
+    { key: 'tiny', label: '144p' }
+  ];
   const [playerCurrentTime, setPlayerCurrentTime] = useState(0);
   const [playerDuration, setPlayerDuration] = useState(0);
   const [isLooping, setIsLooping] = useState(false);
@@ -1068,14 +1079,31 @@ function WatchPage() {
     return `${m}:${String(r).padStart(2, '0')}`;
   };
 
-  const handleToggleFullscreen = (e) => {
+  const handleSelectQuality = (qKey) => {
+    setSelectedQuality(qKey);
+    if (playerRef.current && typeof playerRef.current.setPlaybackQuality === 'function') {
+      try {
+        playerRef.current.setPlaybackQuality(qKey === 'auto' ? 'default' : qKey);
+      } catch {}
+    }
+    const label = QUALITY_OPTIONS.find((o) => o.key === qKey)?.label || qKey;
+    toast.info(`Quality set to ${label}`);
+  };
+
+  const handleToggleFullscreen = async (e) => {
     e.stopPropagation();
     if (!playerWrapperRef.current) return;
     try {
       if (document.fullscreenElement) {
-        document.exitFullscreen();
+        await document.exitFullscreen();
+        if (window.screen?.orientation?.unlock) {
+          try { window.screen.orientation.unlock(); } catch {}
+        }
       } else if (playerWrapperRef.current.requestFullscreen) {
-        playerWrapperRef.current.requestFullscreen();
+        await playerWrapperRef.current.requestFullscreen();
+        if (window.screen?.orientation?.lock) {
+          try { await window.screen.orientation.lock('landscape'); } catch {}
+        }
       }
     } catch {}
   };
@@ -1207,8 +1235,8 @@ function WatchPage() {
             <div
               className="yt-mobile-overlay"
               onClick={(e) => {
-                // Tapping empty overlay area hides controls (does NOT pause/play!)
-                if (e.target === e.currentTarget) {
+                // Tapping anywhere except buttons/sliders hides controls (does NOT pause/play!)
+                if (!e.target.closest('button, input')) {
                   setShowMobileControls(false);
                 }
               }}
@@ -1364,17 +1392,49 @@ function WatchPage() {
           )}
         </div>
 
-        {/* Mobile Backdrop for Settings / Speed / Sleep Bottom Sheets */}
-        {(showSpeedMenu || showSleepMenu || showPlayerSettingsSheet) && (
+        {/* Mobile Backdrop for Settings / Quality / Speed / Sleep Bottom Sheets */}
+        {(showSpeedMenu || showSleepMenu || showPlayerSettingsSheet || showQualitySheet) && (
           <div
             className="mobile-sheet-backdrop"
             onClick={() => {
               setShowSpeedMenu(false);
               setShowSleepMenu(false);
               setShowPlayerSettingsSheet(false);
+              setShowQualitySheet(false);
               setShowCustomSleepInput(false);
             }}
           />
+        )}
+
+        {/* YouTube-Style Quality Selector Bottom Sheet */}
+        {showQualitySheet && (
+          <div className="sleep-options-dialog mobile-bottom-sheet yt-settings-sheet">
+            <div className="sheet-drag-handle" />
+            <div className="sheet-header-row">
+              <span className="sheet-title">VIDEO QUALITY</span>
+              <button
+                type="button"
+                className="sheet-close-btn"
+                onClick={() => setShowQualitySheet(false)}
+                aria-label="Close quality menu"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="sheet-scroll-list">
+              {QUALITY_OPTIONS.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  className={`sleep-option-btn yt-setting-item ${selectedQuality === opt.key ? 'active' : ''}`}
+                  onClick={() => handleSelectQuality(opt.key)}
+                >
+                  <span>{opt.label}</span>
+                  {selectedQuality === opt.key && <span style={{ color: '#38bdf8', fontWeight: 700 }}>✓</span>}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* YouTube-Style Mobile Player Settings Bottom Sheet (Scrollable & Never Clipped) */}
@@ -1393,6 +1453,20 @@ function WatchPage() {
               </button>
             </div>
             <div className="sheet-scroll-list">
+              <button
+                type="button"
+                className="sleep-option-btn yt-setting-item"
+                onClick={() => {
+                  setShowPlayerSettingsSheet(false);
+                  setShowQualitySheet(true);
+                }}
+              >
+                <span>⚙️ Quality</span>
+                <span style={{ color: '#a1a1aa' }}>
+                  {QUALITY_OPTIONS.find((o) => o.key === selectedQuality)?.label.replace(' (recommended)', '') || 'Auto'} &gt;
+                </span>
+              </button>
+
               <button
                 type="button"
                 className="sleep-option-btn yt-setting-item"
