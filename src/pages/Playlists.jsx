@@ -23,6 +23,7 @@ function Playlists() {
   const sajKeMixVideos = videos.filter((v) => v.playlistId === 'RDy3Jc2kxaqdw');
   const kaariMixVideos = videos.filter((v) => v.playlistId === 'RD7it4086bd0g');
   const rockPartyMixVideos = videos.filter((v) => v.playlistId === 'RDgwqenR0crHo');
+  const daddyCoolMixVideos = videos.filter((v) => v.playlistId === 'RD2pIRdpQhvpU');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -444,6 +445,40 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Daddy Cool (KING & SRK Hits) Mix Card (RD2pIRdpQhvpU) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'daddy-cool-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('daddy-cool-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/2pIRdpQhvpU/hqdefault.jpg" 
+              alt="Mix - Daddy Cool" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>👑 Mix</span>
+              <span>{daddyCoolMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Daddy Cool (KING)</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series &amp; YRF • SRK &amp; Bollywood Blockbusters</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl8_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({daddyCoolMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -518,6 +553,14 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>Rock Tha Party ({rockPartyMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'daddy-cool-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('daddy-cool-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Daddy Cool ({daddyCoolMixVideos.length})</span>
         </button>
 
         <button 
@@ -805,6 +848,35 @@ function Playlists() {
         </div>
       )}
 
+      {/* 3j. Daddy Cool (KING & SRK Hits) Mix Header Banner */}
+      {activeTab === 'daddy-cool-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/2pIRdpQhvpU/hqdefault.jpg" 
+              alt="Mix - Daddy Cool" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Blockbuster Mix • {daddyCoolMixVideos.length} Tracks</div>
+              <h3>Mix - Daddy Cool (KING &amp; SRK Hits)</h3>
+              <p className="playlist-detail-banner-channel">
+                T-Series, YRF &amp; Times Music • Shah Rukh Khan &amp; Party Blockbusters
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Daddy Cool (KING Version), KING: Tu Mil Jaaye, JAWAN: Chaleya, Ghungroo, Jhoome Jo Pathaan, Ucha Lamba Kad Forever, and more.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_pl8_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Daddy Cool)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
       <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
@@ -862,6 +934,12 @@ function Playlists() {
             ))
           )}
 
+          {activeTab === 'daddy-cool-mix' && (
+            daddyCoolMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
           {activeTab === 'watch-later' && (
             watchLaterVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
@@ -875,7 +953,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...rockPartyMixVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...rockPartyMixVideos, ...daddyCoolMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
