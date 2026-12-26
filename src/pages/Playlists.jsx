@@ -19,6 +19,9 @@ function Playlists() {
   const vailiyaanMixVideos = videos.filter((v) => v.playlistId === 'RDO1RAUOLTzBc');
   const classicsMixVideos = videos.filter((v) => v.playlistId === 'RDxKx_80QM2LU');
   const ramayanaMixVideos = videos.filter((v) => v.playlistId === 'RDtVhuiXwSpJM');
+  const manwaMixVideos = videos.filter((v) => v.playlistId === 'RDQWngKmoRrMY');
+  const sajKeMixVideos = videos.filter((v) => v.playlistId === 'RDy3Jc2kxaqdw');
+  const kaariMixVideos = videos.filter((v) => v.playlistId === 'RD7it4086bd0g');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -304,6 +307,108 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Manwa Na Maane Soulful Mix Card (RDQWngKmoRrMY) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'manwa-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('manwa-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/QWngKmoRrMY/hqdefault.jpg" 
+              alt="Mix - Manwa Na Maane" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🎧 Mix</span>
+              <span>{manwaMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Manwa Na Maane</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">Sony Music India &amp; More • Soulful &amp; Indie Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl4_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({manwaMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Saj Ke Sawar Ke Bhojpuri Mix Card (RDy3Jc2kxaqdw) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'saj-ke-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('saj-ke-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/y3Jc2kxaqdw/hqdefault.jpg" 
+              alt="Mix - Saj Ke Sawar Ke" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>💃 Mix</span>
+              <span>{sajKeMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Saj Ke Sawar Ke</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">Wave Music &amp; More • Bhojpuri Superhits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl5_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({sajKeMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Kaari Kaari Party & Bhojpuri Mix Card (RD7it4086bd0g) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'kaari-mix' ? 'active-card' : ''}`}
+          onClick={() => setActiveTab('kaari-mix')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/7it4086bd0g/hqdefault.jpg" 
+              alt="Mix - Kaari Kaari" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🎉 Mix</span>
+              <span>{kaariMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Kaari Kaari</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series &amp; More • Party &amp; Bhojpuri Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl6_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({kaariMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -346,6 +451,30 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>Ramayana Mix ({ramayanaMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'manwa-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('manwa-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Manwa Mix ({manwaMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'saj-ke-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('saj-ke-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Bhojpuri Hits ({sajKeMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'kaari-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('kaari-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Kaari Kaari ({kaariMixVideos.length})</span>
         </button>
 
         <button 
@@ -517,6 +646,93 @@ function Playlists() {
         </div>
       )}
 
+      {/* 3f. Manwa Na Maane Mix Header Banner */}
+      {activeTab === 'manwa-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/QWngKmoRrMY/hqdefault.jpg" 
+              alt="Mix - Manwa Na Maane" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Music Mix • {manwaMixVideos.length} Tracks</div>
+              <h3>Mix - Manwa Na Maane (Soulful &amp; Indie Hits)</h3>
+              <p className="playlist-detail-banner-channel">
+                Sony Music India &amp; More • Soulful, Indie &amp; Soundtrack Gems
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Manwa Na Maane (Panchayat), Vaaroon Forever (Mirzapur), Alfaaz, Barsaat, and more soulful hits.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_pl4_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Manwa Na Maane)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3g. Saj Ke Sawar Ke Bhojpuri Mix Header Banner */}
+      {activeTab === 'saj-ke-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/y3Jc2kxaqdw/hqdefault.jpg" 
+              alt="Mix - Saj Ke Sawar Ke" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Bhojpuri Mix • {sajKeMixVideos.length} Hits</div>
+              <h3>Mix - Saj Ke Sawar Ke (Bhojpuri Superhits)</h3>
+              <p className="playlist-detail-banner-channel">
+                Wave Music, Worldwide Records &amp; More • Khesari Lal Yadav, Pawan Singh &amp; More
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Saj Ke Sawar Ke, Chhalakata Hamro Jawaniya, Pagal Banaibe, Kewdiya Ke Pala, Raate Diya Butake, and more Bhojpuri blockbusters.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_pl5_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Saj Ke Sawar Ke)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 3h. Kaari Kaari Party & Bhojpuri Mix Header Banner */}
+      {activeTab === 'kaari-mix' && (
+        <div className="playlist-detail-banner">
+          <div className="playlist-detail-banner-content">
+            <img 
+              src="https://i.ytimg.com/vi/7it4086bd0g/hqdefault.jpg" 
+              alt="Mix - Kaari Kaari" 
+              className="playlist-detail-banner-img" 
+            />
+            <div className="playlist-detail-banner-text">
+              <div className="playlist-detail-banner-badge">Party Mix • {kaariMixVideos.length} Tracks</div>
+              <h3>Mix - Kaari Kaari (Party &amp; Bhojpuri Hits)</h3>
+              <p className="playlist-detail-banner-channel">
+                T-Series, Wave Music &amp; More • High-Energy Party &amp; Dance Hits
+              </p>
+              <p className="playlist-detail-banner-desc">
+                Featuring Maa Behen: Kaari Kaari, Maroon Color Sadiya, Saiyan Seva Kare, Aaho Raja, Panwadi, and more.
+              </p>
+              <div style={{ marginTop: '6px' }}>
+                <Link to="/watch/v_pl6_1" className="playlist-play-all-action-btn">
+                  <FaPlay size={12} style={{ marginRight: '8px' }} />
+                  Play All (Start from Kaari Kaari)
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 4. Active Tab Video Grid - Clicking ANY video starts playing it! */}
       <section className="video-grid-section" style={{ marginTop: '16px' }}>
         <div className="video-grid">
@@ -550,6 +766,24 @@ function Playlists() {
             ))
           )}
 
+          {activeTab === 'manwa-mix' && (
+            manwaMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'saj-ke-mix' && (
+            sajKeMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'kaari-mix' && (
+            kaariMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
           {activeTab === 'watch-later' && (
             watchLaterVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
@@ -563,7 +797,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
