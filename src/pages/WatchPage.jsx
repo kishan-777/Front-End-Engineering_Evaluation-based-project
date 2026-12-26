@@ -147,6 +147,9 @@ function WatchPage() {
   const [showPlayerSettingsSheet, setShowPlayerSettingsSheet] = useState(false);
   const [playerCurrentTime, setPlayerCurrentTime] = useState(0);
   const [playerDuration, setPlayerDuration] = useState(0);
+  const [isLooping, setIsLooping] = useState(false);
+  const isLoopingRef = useRef(false);
+  isLoopingRef.current = isLooping;
   const mobileControlsTimerRef = useRef(null);
   const playbackRateRef = useRef(1);
   playbackRateRef.current = playbackRate;

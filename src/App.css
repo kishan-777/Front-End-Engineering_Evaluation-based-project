@@ -6515,6 +6515,10 @@ a {
 }
 
 @media (hover: none) and (pointer: coarse) {
+  .embedded-video-frame iframe {
+    pointer-events: none;
+  }
+
   .touch-2x-zone {
     display: block;
     position: absolute;
@@ -6535,7 +6539,9 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   padding: 10px 12px 0;
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -7062,4 +7068,98 @@ a {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Light Theme Overrides for Mix Queue Card & Mobile Bottom Sheets */
+[data-theme="light"] .yt-mix-queue-card,
+[data-theme="light"] .yt-mix-reopen-bar {
+  background: #ffffff;
+  border-color: #e4e4e7;
+  color: #0f172a;
+}
+
+[data-theme="light"] .yt-mix-queue-title,
+[data-theme="light"] .yt-mix-item-title {
+  color: #0f172a;
+}
+
+[data-theme="light"] .yt-mix-queue-subtitle,
+[data-theme="light"] .yt-mix-item-meta,
+[data-theme="light"] .yt-mix-count-label,
+[data-theme="light"] .yt-mix-handle {
+  color: #52525b;
+}
+
+[data-theme="light"] .yt-mix-queue-toolbar {
+  border-bottom-color: #e4e4e7;
+}
+
+[data-theme="light"] .yt-mix-close-btn {
+  color: #3f3f46;
+}
+
+[data-theme="light"] .yt-mix-tool-btn {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+[data-theme="light"] .yt-mix-tool-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+[data-theme="light"] .yt-mix-queue-item:hover {
+  background: #f4f4f5;
+}
+
+[data-theme="light"] .yt-mix-queue-item.active {
+  background: #e0f2fe;
+}
+
+[data-theme="light"] .yt-settings-sheet,
+[data-theme="light"] .sleep-options-dialog.mobile-bottom-sheet {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-top: 1px solid #e4e4e7 !important;
+  box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.16) !important;
+}
+
+[data-theme="light"] .sheet-drag-handle {
+  background: #d4d4d8;
+}
+
+[data-theme="light"] .sheet-header-row {
+  border-bottom-color: #e4e4e7;
+}
+
+[data-theme="light"] .sheet-title,
+[data-theme="light"] .sheet-close-btn {
+  color: #52525b;
+}
+
+[data-theme="light"] .speed-readout-value {
+  color: #0f172a;
+}
+
+[data-theme="light"] .speed-step-btn {
+  background: #f4f4f5;
+  color: #0f172a;
+}
+
+[data-theme="light"] .speed-range-input {
+  accent-color: #0f172a;
+}
+
+[data-theme="light"] .speed-preset-pill {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+[data-theme="light"] .speed-preset-pill.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+[data-theme="light"] .yt-setting-item {
+  color: #0f172a !important;
 }
