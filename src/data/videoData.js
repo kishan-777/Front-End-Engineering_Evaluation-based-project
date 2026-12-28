@@ -10535,6 +10535,26 @@ export const VIDEOS = [
     subscribers: "316M subscribers",
     description: "Manali Trance | Yo Yo Honey Singh & Neha Kakkar | The Shaukeens | Lisa Haydon | Akshay Kumar — part of Mix - One Bottle Down (Honey Singh)."
   }
+,
+  {
+    id: "v_chanda_re",
+    slug: "chanda-re-chanda-re-lyrical-sapnay-ar-rahman",
+    title: "Chanda Re Chanda Re (Lyrical) | Sapnay | Kajol, Prabhu Deva | Hariharan, Sadhana Sargam, A.R. Rahman",
+    thumbnail: "https://i.ytimg.com/vi/atKqgEQoERI/hqdefault.jpg",
+    duration: "5:45",
+    views: "88M views",
+    timestamp: "6 years ago",
+    channelName: "70s, 80s, 90s, Songs",
+    channelId: "ch2",
+    channelAvatar: "/images/tseries.png",
+    category: "Music",
+    videoUrl: "https://www.youtube.com/watch?v=atKqgEQoERI",
+    youtubeId: "atKqgEQoERI",
+    verified: true,
+    likes: "510K",
+    subscribers: "316M subscribers",
+    description: "Chanda Re Chanda Re (Lyrical) from Sapnay starring Kajol & Prabhu Deva. Music by A.R. Rahman, vocals by Hariharan & Sadhana Sargam."
+  }
 ];
 
 export const INITIAL_COMMENTS = {
