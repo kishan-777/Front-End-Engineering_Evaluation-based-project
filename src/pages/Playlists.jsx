@@ -24,6 +24,9 @@ function Playlists() {
   const kaariMixVideos = videos.filter((v) => v.playlistId === 'RD7it4086bd0g');
   const rockPartyMixVideos = videos.filter((v) => v.playlistId === 'RDgwqenR0crHo');
   const daddyCoolMixVideos = videos.filter((v) => v.playlistId === 'RD2pIRdpQhvpU');
+  const chikniMixVideos = videos.filter((v) => v.playlistId === 'RDMQM7CNoAsBI');
+  const pokitoMixVideos = videos.filter((v) => v.playlistId === 'RDXO1h5G6xytU');
+  const oneBottleMixVideos = videos.filter((v) => v.playlistId === 'RDTwFBtV13KQQ');
 
   return (
     <div className="page-container" style={{ paddingBottom: '60px' }}>
@@ -479,6 +482,108 @@ function Playlists() {
             </div>
           </div>
         </div>
+
+        {/* Chikni Chameli Dance Hits Mix Card (RDMQM7CNoAsBI) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'chikni-mix' ? 'active-card' : ''}`}
+          onClick={() => navigate('/watch/v_pl9_1')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/MQM7CNoAsBI/hqdefault.jpg" 
+              alt="Mix - Chikni Chameli" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🔥 Mix</span>
+              <span>{chikniMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - Chikni Chameli</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">Sony Music India &amp; More • Bollywood Dance Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl9_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({chikniMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* POKITO Global & Punjabi Mix Card (RDXO1h5G6xytU) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'pokito-mix' ? 'active-card' : ''}`}
+          onClick={() => navigate('/watch/v_pl10_1')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/XO1h5G6xytU/hqdefault.jpg" 
+              alt="Mix - POKITO" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🌍 Mix</span>
+              <span>{pokitoMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - POKITO</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">Diljit Dosanjh &amp; More • Global &amp; Punjabi Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl10_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({pokitoMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* One Bottle Down Honey Singh Mix Card (RDTwFBtV13KQQ) */}
+        <div 
+          className={`playlist-box-card ${activeTab === 'one-bottle-mix' ? 'active-card' : ''}`}
+          onClick={() => navigate('/watch/v_pl11_1')}
+        >
+          <div className="playlist-thumb-box">
+            <img 
+              src="https://i.ytimg.com/vi/TwFBtV13KQQ/hqdefault.jpg" 
+              alt="Mix - One Bottle Down" 
+              className="playlist-box-img"
+            />
+            <div className="playlist-box-badge">
+              <span>🎉 Mix</span>
+              <span>{oneBottleMixVideos.length} songs</span>
+            </div>
+          </div>
+          <div className="playlist-box-info">
+            <div className="playlist-box-title-row">
+              <h4>Mix - One Bottle Down</h4>
+              <span className="privacy-pill public">Public Mix</span>
+            </div>
+            <p className="playlist-box-meta">T-Series • Yo Yo Honey Singh Party Hits</p>
+            <div style={{ marginTop: 'auto' }}>
+              <Link 
+                to="/watch/v_pl11_1" 
+                className="view-playlist-btn"
+                onClick={(e) => e.stopPropagation()}
+              >
+                ▶ Play All ({oneBottleMixVideos.length}) &gt;
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 2. Sleek Rounded Filter Pills (YouTube Dark Theme) */}
@@ -561,6 +666,30 @@ function Playlists() {
         >
           <MdPlaylistPlay size={18} />
           <span>Daddy Cool ({daddyCoolMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'chikni-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('chikni-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>Chikni Chameli ({chikniMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'pokito-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('pokito-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>POKITO ({pokitoMixVideos.length})</span>
+        </button>
+
+        <button 
+          className={`playlist-tab-btn ${activeTab === 'one-bottle-mix' ? 'active' : ''}`}
+          onClick={() => setActiveTab('one-bottle-mix')}
+        >
+          <MdPlaylistPlay size={18} />
+          <span>One Bottle Down ({oneBottleMixVideos.length})</span>
         </button>
 
         <button 
@@ -940,6 +1069,24 @@ function Playlists() {
             ))
           )}
 
+          {activeTab === 'chikni-mix' && (
+            chikniMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'pokito-mix' && (
+            pokitoMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
+          {activeTab === 'one-bottle-mix' && (
+            oneBottleMixVideos.map((video) => (
+              <VideoCard key={video.id} video={video} />
+            ))
+          )}
+
           {activeTab === 'watch-later' && (
             watchLaterVideos.map((video) => (
               <VideoCard key={video.id} video={video} />
@@ -953,7 +1100,7 @@ function Playlists() {
           )}
 
           {activeTab === 'all' && (
-            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...rockPartyMixVideos, ...daddyCoolMixVideos, ...watchLaterVideos, ...likedVideos]
+            [...cnVideos, ...bollywoodMixVideos, ...vailiyaanMixVideos, ...classicsMixVideos, ...ramayanaMixVideos, ...manwaMixVideos, ...sajKeMixVideos, ...kaariMixVideos, ...rockPartyMixVideos, ...daddyCoolMixVideos, ...chikniMixVideos, ...pokitoMixVideos, ...oneBottleMixVideos, ...watchLaterVideos, ...likedVideos]
               .filter((v, idx, arr) => arr.findIndex((t) => t.id === v.id) === idx)
               .map((video) => (
                 <VideoCard key={video.id} video={video} />
