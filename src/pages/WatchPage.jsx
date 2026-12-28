@@ -471,13 +471,84 @@ function WatchPage() {
     }
   };
 
-  // Continuous circular queue: Advances progressively through the entire catalog without 2-video loops
+  // Smart Content-Based & Mood-Matching Recommendation Queue
+  // Ranks same-playlist, same-category, same-emotion/mood, same-channel, and shared-keyword videos at the top,
+  // pushing unrelated videos to the bottom so Up Next & Autoplay feel personalized.
   const currentIndex = videos.findIndex((v) => v.id === currentVideo.id || v.slug === id);
   const recommendations = useMemo(() => {
-    return currentIndex !== -1
-      ? [...videos.slice(currentIndex + 1), ...videos.slice(0, currentIndex)]
-      : videos.filter((v) => v.id !== currentVideo.id);
-  }, [videos, currentIndex, currentVideo.id]);
+    const MOOD_KEYWORDS = {
+      devotional: ['ram', 'ramayana', 'hanuman', 'shiva', 'krishna', 'bhajan', 'chalisa', 'mangal', 'namo', 'bhakti', 'om ', 'aarti', 'mahadev', 'narayan', 'mantra', 'ravana', 'parvati', 'shiv', 'govind', 'achyutam'],
+      party_dance: ['party', 'dance', 'bang', 'bottle', 'chammak', 'sheila', 'chikni', 'kamariya', 'muqabla', 'illegal weapon', 'blue eyes', 'love dose', 'tauba', 'rock', 'club', 'dj', 'desi kalakaar', 'nakhre', 'nachde', 'saiyaan', 'pokito', 'gallan', 'ghagra', 'dilliwaali', 'daddy cool', 'chaleya', 'ghungroo', 'pathaan', 'besharmi', 'jhatka', 'radha'],
+      romantic_soul: ['pyar', 'ishq', 'dil', 'mohabbat', 'love', 'romantic', 'yaad', 'sajan', 'maahi', 'alfaaz', 'barsaat', 'manwa', 'vaaroon', 'roja', 'chanda', 'kasmein', 'dulhan', 'bheed', 'tanhaai', 'bhula diya', 'nigahon', 'oodhni', 'soulful', 'soja zara', 'tu mil jaaye', 'dagabaaz'],
+      sad_heartbreak: ['sad', 'heartbreak', 'bewafaa', 'tod diya', 'judai', 'tanha', 'aansu', 'shikwa', 'bhula', 'zaroori', 'chhodh', 'dard', 'emotional', 'layi vi na', 'yaad na meri', 'aankh nam'],
+      bhojpuri: ['bhojpuri', 'khesari', 'pawan singh', 'kajal', 'amrapali', 'kaari', 'sadiya', 'saj ke', 'sawar', 'panwadi', 'chhalakata', 'aaho raja', 'saiyan seva', 'pagal banaibe'],
+      punjabi: ['punjabi', 'aujla', 'shubh', 'honey singh', 'diljit', 'surmedani', 'brown rang', 'cheques', 'wavy', 'gabhru', 'winning speech', 'ashke', 'laavan', 'vaari jaavan', 'vailiyaan', 'millionaire'],
+      retro_90s: ['90s', '80s', '70s', 'classic', 'kishore', 'kumar sanu', 'udit narayan', 'alka yagnik', 'anuradha', 'r.d', 'rd burman', 'old', 'evergreen', '199', '200'],
+      comedy: ['comedy', 'funny', 'tmkoc', 'taarak mehta', 'jethalal', 'abdul', 'stand up', 'roast', 'hilarious'],
+      education_tech: ['computer network', 'lecture', 'osi', 'tcp', 'ip ', 'subnet', 'routing', 'gate smashers', 'tutorial', 'coding', 'javascript', 'react', 'css', 'html', 'course', 'dbms', 'sql'],
+      podcast_talk: ['podcast', 'wtf', 'nikhil kamath', 'prakhar', 'interview', 'conversation', 'entrepreneur', 'warikoo'],
+      action_cinema: ['trailer', 'teaser', 'avengers', 'doomsday', 'marvel', 'full movie', 'blockbuster', 'bheeshma', 'goldmines']
+    };
+
+    const STOP_WORDS = new Set([
+      'full', 'song', 'video', 'official', 'lyrical', 'lyrics', 'hindi', 'with',
+      'from', 'feat', 'ft', 'version', 'audio', 'music', 'series', 't-series',
+      'latest', 'new', 'hd', '4k', '8k', 'part', 'movie', 'film', 'the', 'and',
+      'for', 'you', 'this', 'that', 'are', 'mein', 'hai', 'aur', 'ki', 'ka', 'ke'
+    ]);
+
+    const getText = (v) => `${v.title || ''} ${v.description || ''} ${v.playlistTitle || ''} ${v.category || ''}`.toLowerCase();
+    const getMoods = (text) => {
+      const matched = new Set();
+      for (const [mood, kws] of Object.entries(MOOD_KEYWORDS)) {
+        if (kws.some((kw) => text.includes(kw))) matched.add(mood);
+      }
+      return matched;
+    };
+    const getTokens = (title) => new Set(
+      (title || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !STOP_WORDS.has(w))
+    );
+
+    const curText = getText(currentVideo);
+    const curMoods = getMoods(curText);
+    const curTokens = getTokens(currentVideo.title);
+    const curCat = (currentVideo.category || '').toLowerCase();
+    const curChannel = (currentVideo.channelName || '').toLowerCase();
+    const curPlaylist = currentVideo.playlistId || null;
+
+    const candidates = videos.filter((v) => v.id !== currentVideo.id);
+    return candidates
+      .map((v, idx) => {
+        let score = 0;
+        if (curPlaylist && v.playlistId === curPlaylist) score += 50;
+        if (curCat && (v.category || '').toLowerCase() === curCat) score += 40;
+
+        const candMoods = getMoods(getText(v));
+        for (const m of curMoods) {
+          if (candMoods.has(m)) score += 22;
+        }
+
+        if (curChannel && (v.channelName || '').toLowerCase() === curChannel) score += 14;
+
+        let shared = 0;
+        for (const tok of getTokens(v.title)) {
+          if (curTokens.has(tok)) shared += 1;
+        }
+        score += Math.min(25, shared * 5);
+
+        // Preserve smooth circular ordering for equal-score ties
+        const origPos = currentIndex !== -1
+          ? (idx - currentIndex + videos.length) % videos.length
+          : idx;
+        return { v, score, origPos };
+      })
+      .sort((a, b) => (b.score - a.score) || (a.origPos - b.origPos))
+      .map((item) => item.v);
+  }, [videos, currentIndex, currentVideo]);
 
   // Performance optimization: display top 24 recommendations in DOM instead of 130+ cards
   const displayedRecommendations = useMemo(() => {
